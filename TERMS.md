@@ -8,7 +8,8 @@
 
 ## 1. 本アプリについて
 
-本アプリは、個人が開発し、オープンソース（GPL-3.0-or-later）で公開している無料のアプリです。**β版**です。
+本アプリは、個人が開発し、オープンソース（[GNU GPL v3](LICENSE)）の無料のアプリです。**β版**です。
+名前とアイコンの扱いは [TRADEMARKS.md](TRADEMARKS.md) のとおりです。
 
 ## 2. 外部サービスの規約
 
@@ -39,7 +40,7 @@
 ## 5. 免責
 
 本アプリは「現状のまま」提供され、正確さ・完全さ・目的への適合性を保証しません。本アプリの利用によって生じた損害
-（API の料金を含む）について、開発者は法令で許される限り責任を負いません。詳しくは [LICENSE](LICENSE)（GPL-3.0 第15・16条）。
+（API の料金を含む）について、開発者は法令で許される限り責任を負いません。ソフトウェアの保証がないことは [LICENSE](LICENSE) の「No Liability」にも書かれています。
 
 ## 6. 変更・終了
 
@@ -55,7 +56,7 @@
 
 # Terms of use (English summary)
 
-- Yurusaka is a free, open-source (GPL-3.0-or-later) **beta** app by an individual developer.
+- Yurusaka is a free, open-source (GNU GPL v3) **beta** app by an individual developer.
 - **Google Maps**: the app includes Google Maps features and content; their use is subject to the then-current
   [Google Maps/Google Earth Additional Terms of Service](https://maps.google.com/help/terms_maps/) and the
   [Google Privacy Policy](https://policies.google.com/privacy). Your own API key, its usage and its cost are your

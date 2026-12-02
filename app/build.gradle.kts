@@ -8,6 +8,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Generates the list of open-source libraries and their licences shown in 設定 → オープンソースライセンス.
+    alias(libs.plugins.aboutlibraries)
 }
 
 // ---- Secrets: local.properties (never committed) → BuildConfig / manifest placeholder ----------------------
@@ -165,6 +167,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    // Third-party licence notices (Apache-2.0 §4) in the app
+    implementation(libs.aboutlibraries.compose.m3)
 
     // Unit tests (pure JVM; see also tools/jvm-check for running them without the Android SDK)
     testImplementation(libs.junit)

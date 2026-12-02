@@ -73,6 +73,7 @@ fun SettingsScreen(
     onOpenBriskHistory: () -> Unit = {},
     /** 「キーの取り方」: the first-run setup screen again. */
     onOpenSetupGuide: () -> Unit = {},
+    onOpenLicenses: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun SettingsScreen(
         onOpenRequestLog = onOpenRequestLog,
         onOpenBriskHistory = onOpenBriskHistory,
         onOpenSetupGuide = onOpenSetupGuide,
+        onOpenLicenses = onOpenLicenses,
         onOpenLink = { url -> openLink(context, url) },
         onShareCrashLog = { shareText(context, context.getString(R.string.settings_crash_share_title), it) },
         updateSection = { UpdateSection() },
@@ -122,6 +124,8 @@ fun SettingsContent(
     onOpenSetupGuide: () -> Unit = {},
     /** Opens a web page (terms, privacy, source) in the browser. */
     onOpenLink: (String) -> Unit = {},
+    /** 「オープンソースライセンス」: the third-party licence notices. */
+    onOpenLicenses: () -> Unit = {},
     /** 「アプリの更新」; a slot so that the screen tests need no Hilt. */
     updateSection: @Composable () -> Unit = {},
 ) {
@@ -288,6 +292,7 @@ fun SettingsContent(
             SectionTitle(R.string.settings_about_title)
             Text(stringResource(R.string.settings_version, state.versionName), style = MaterialTheme.typography.bodyMedium)
             AboutLinks(onOpenLink)
+            TextButton(onClick = onOpenLicenses) { Text(stringResource(R.string.licenses_title)) }
         }
     }
 

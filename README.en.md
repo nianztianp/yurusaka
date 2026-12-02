@@ -16,6 +16,9 @@ The app's interface is Japanese only.
   open the trip in Google Maps or Yahoo!乗換案内.
 - 🔎 Place search, nearby search, search along the route, saved places, lists, tabs.
 
+> 🤖 **This app is vibe coded.** Almost all of the code was written in conversation with an AI (Anthropic's Claude),
+> not typed and reviewed line by line by a person. It passes 700+ automated tests, but expect rough edges.
+
 > ⚠️ **Beta.** Slopes are estimated from ground elevation; footbridges, stairs and underpasses can be wrong. Don't look
 > at your phone while walking.
 
@@ -38,6 +41,12 @@ The map itself uses a key built into the app (map display only, free), so the ma
 3. Enter your API key on the first-run screen
 
 Later updates install from inside the app (設定 → アプリの更新).
+
+### Official builds
+
+Official builds are published **only by nianztianp**, in this repository's [Releases](../../releases) (a Google Play
+link will be added here if it is published there). The official package name (applicationId) is
+**`io.github.nianztianp.yurusaka`**; anything with another package name is not the official app.
 
 ## Build it yourself
 
@@ -63,9 +72,15 @@ terms). See the [privacy policy](PRIVACY.md) and [terms](TERMS.md) (Japanese, wi
 
 ## License
 
-[GPL-3.0-or-later](LICENSE), with an additional permission for linking with Google Play services / the Maps SDK
-([NOTICE.md](NOTICE.md)). The names "ゆる坂マップ" / "Yurusaka" and the icon are not covered by the license: modified
-versions must use a different name and icon.
+**Open source.** License: [GNU GPL v3](LICENSE) or later (SPDX: `GPL-3.0-or-later`).
+
+- ✅ Free to read, modify, build, use and distribute.
+- 🔁 If you distribute a modified version (on an app store too), **publish its source code under the GPL v3** as well.
+- Combining it with Google Play services (Maps SDK) is allowed by an additional permission ([NOTICE.md](NOTICE.md)).
+- The name "ゆる坂マップ" / "Yurusaka" and the icon are not licensed: forks must change the name, icon and applicationId
+  ([TRADEMARKS.md](TRADEMARKS.md)).
+- Bundled libraries keep their own licenses (mostly Apache-2.0), listed in the app under 設定 → オープンソースライセンス
+  ([NOTICE.md](NOTICE.md)).
 
 ## Contributing
 

@@ -2,6 +2,7 @@
 
 ゆる坂マップ (Yurusaka)
 Copyright (C) 2026 nianztianp and contributors
+SPDX-License-Identifier: GPL-3.0-or-later
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
 License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
@@ -19,9 +20,15 @@ to convey the resulting work. This permission does not apply to any other non-fr
 
 ## Names and icon
 
-"ゆる坂マップ", "Yurusaka" and the app icon identify the official builds. They are not licensed under the GPL. If you
-distribute a modified version, give it a different name, a different icon and a different application ID, and do not
-suggest that it is the official app.
+"ゆる坂マップ", "Yurusaka" and the app icon identify the official builds. They are not licensed under the GPL; see
+[TRADEMARKS.md](TRADEMARKS.md). If you distribute a modified version, give it a different name, a different icon and a
+different application ID, and do not suggest that it is the official app.
+
+## Third-party libraries
+
+The app bundles libraries under their own licenses (Apache-2.0 for almost all of them, BSD-3-Clause for one protobuf
+file, the Android Software Development Kit License for Google Play services). Their notices are shown in the app under
+設定 → オープンソースライセンス (generated at build time by the AboutLibraries Gradle plugin).
 
 ## Third-party data and services
 

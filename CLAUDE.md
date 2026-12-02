@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-ゆる坂マップ (Yurusaka, `io.github.nianztianp.yurusaka`): an open-source Android map app for Japan that finds walking
+ゆる坂マップ (Yurusaka, `io.github.nianztianp.yurusaka`): an open-source (GPL-3.0-or-later) Android map app for Japan that finds walking
 routes with fewer hills (国土地理院 DEM slopes, Google walking alternatives, detours, optional Valhalla/OSM candidate)
 and does brisk-walk exercise (快走). Japanese UI only. Users bring their own Google key for Places/Routes; the Maps SDK
 key built into official releases is restricted to "Maps SDK for Android" (free).
@@ -39,6 +39,10 @@ Maps Compose. `minSdk 33`, compile/target 36. Versions: `gradle/libs.versions.to
 - Room changes need a migration in `YurusakaDatabase.MIGRATIONS` and the exported schema. No destructive fallback.
 - New bottom panels with a list use `ui/common/ResizableSheet`.
 - Never commit keys, passwords, keystores or APKs. This repository is public.
+- License: GPL-3.0-or-later (`LICENSE`), with a section 7 permission for Google Play services (`NOTICE.md`); name and
+  icon: `TRADEMARKS.md`. Contributions come with the grant in `CONTRIBUTING.md`, so the owner can relicense: keep new
+  runtime dependencies permissive (Apache/MIT/BSD), not GPL/AGPL/LGPL. Their notices appear automatically in
+  設定 → オープンソースライセンス (AboutLibraries plugin).
 
 ## Releases
 

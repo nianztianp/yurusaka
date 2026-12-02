@@ -591,4 +591,5 @@
 OpenStreetMap の経路（使う場合）: © OpenStreetMap contributors</string>
     <string name="no_key_banner">検索とルートには、あなたの Google API キーが必要です</string>
     <string name="no_key_banner_action">設定する</string>
+    <string name="licenses_title">オープンソースライセンス</string>
 </resources>

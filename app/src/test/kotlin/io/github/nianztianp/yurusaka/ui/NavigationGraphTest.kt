@@ -42,7 +42,7 @@ class NavigationGraphTest {
             saved = { back, showOnMap -> Column { Text("SAVED"); Button(onClick = back) { Text("back-saved") }; Button(onClick = showOnMap) { Text("show-on-map") } } },
             dataSync = { back -> Column { Text("DATA_SYNC"); Button(onClick = back) { Text("back-data-sync") } } },
             requestLog = { back -> Column { Text("REQUEST_LOG"); Button(onClick = back) { Text("back-request-log") } } },
-            settings = { back, sync, log, _, _ ->
+            settings = { back, sync, log, _, _, _ ->
                 Column {
                     Text("SETTINGS"); Button(onClick = back) { Text("back-settings") }
                     Button(onClick = sync) { Text("settings-sync") }; Button(onClick = log) { Text("settings-log") }

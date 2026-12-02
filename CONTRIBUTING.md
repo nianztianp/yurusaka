@@ -19,11 +19,26 @@
    - 電車・バスの経路検索は入れない（乗換アプリへの受け渡しだけ）。
    - Room のスキーマ変更には migration と書き出したスキーマが必要。
    - キー・パスワード・keystore をコミットしない。
-5. コードは GPL-3.0-or-later（[NOTICE.md](NOTICE.md) の追加許可つき）で提供されます。PR を出すことで、その条件で提供することに同意したものとします。
+5. **貢献の許諾（大事）**: 下の「Contributor license grant」を読んでください。PR を出すと、それに同意したことになります。
 
 ## Pull requests (English)
 
 Open an issue before large changes, keep PRs small, make `./gradlew testDebugUnitTest assembleDebug` pass, keep UI text
 Japanese in `strings.xml`, store Google places as place IDs only (`PlaceStorage`), add no transit routing, add a Room
-migration for schema changes, and never commit keys or keystores. Contributions are licensed under GPL-3.0-or-later
-with the additional permission in [NOTICE.md](NOTICE.md).
+migration for schema changes, and never commit keys or keystores.
+
+## Contributor license grant / 貢献の許諾
+
+By submitting a pull request (or any other contribution) to this repository, you agree that:
+
+1. You wrote the contribution yourself, or otherwise have the right to submit it under these terms.
+2. You grant the project owner (nianztianp) and anyone the owner licenses the project to a **perpetual, worldwide,
+   non-exclusive, royalty-free, irrevocable** license to use, reproduce, modify, publish, distribute, sublicense,
+   **relicense** (under any license, including a commercial or proprietary one) and **commercially distribute** your
+   contribution, as part of this project or otherwise.
+3. You keep the copyright in your contribution; the license to everyone else is the project's license
+   ([GNU GPL v3 or later](LICENSE), with the additional permission in [NOTICE.md](NOTICE.md)).
+
+PR を出すと、次に同意したことになります: (1) 自分で書いたか、出す権利がある。(2) オーナー（nianztianp）と、オーナーが許諾した人に、
+あなたの貢献を使う・改変する・公開する・再許諾する・**別のライセンスに変える（商用・非公開を含む）**・**商用で配布する**ための、
+永久・全世界・非独占・無償・**取り消せない**許諾を与える。(3) 著作権はあなたに残り、ほかの人への許諾はこのプロジェクトのライセンスのとおり。

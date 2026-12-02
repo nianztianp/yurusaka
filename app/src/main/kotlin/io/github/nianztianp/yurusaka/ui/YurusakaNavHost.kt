@@ -34,6 +34,7 @@ object Destinations {
     const val BRISK_HISTORY = "brisk_history"
     const val SETTINGS = "settings"
     const val SETUP = "setup"
+    const val LICENSES = "licenses"
     const val MAPS_WEB = "maps_web"
     const val MAPS_WEB_ROUTE = "maps_web?url={url}"
 
@@ -54,8 +55,9 @@ class Screens(
     val saved: @Composable (onBack: () -> Unit, onShowOnMap: () -> Unit) -> Unit = { b, m -> SavedScreen(onBack = b, onShowOnMap = m) },
     val dataSync: @Composable (onBack: () -> Unit) -> Unit = { DataSyncScreen(onBack = it) },
     val requestLog: @Composable (onBack: () -> Unit) -> Unit = { RequestLogScreen(onBack = it) },
-    val settings: @Composable (onBack: () -> Unit, onOpenDataSync: () -> Unit, onOpenRequestLog: () -> Unit, onOpenBriskHistory: () -> Unit, onOpenSetup: () -> Unit) -> Unit =
-        { b, s, l, h, g -> SettingsScreen(onBack = b, onOpenDataSync = s, onOpenRequestLog = l, onOpenBriskHistory = h, onOpenSetupGuide = g) },
+    val settings: @Composable (onBack: () -> Unit, onOpenDataSync: () -> Unit, onOpenRequestLog: () -> Unit, onOpenBriskHistory: () -> Unit, onOpenSetup: () -> Unit, onOpenLicenses: () -> Unit) -> Unit =
+        { b, s, l, h, g, o -> SettingsScreen(onBack = b, onOpenDataSync = s, onOpenRequestLog = l, onOpenBriskHistory = h, onOpenSetupGuide = g, onOpenLicenses = o) },
+    val licenses: @Composable (onBack: () -> Unit) -> Unit = { io.github.nianztianp.yurusaka.ui.settings.LicensesScreen(onBack = it) },
     val setup: @Composable (onDone: () -> Unit) -> Unit = { SetupScreen(onDone = it) },
     val briskHistory: @Composable (onBack: () -> Unit) -> Unit = { BriskHistoryScreen(onBack = it) },
 )
@@ -109,8 +111,10 @@ fun YurusakaNavHost(
                 { navController.navigate(Destinations.REQUEST_LOG) },
                 { navController.navigate(Destinations.BRISK_HISTORY) },
                 { navController.navigate(Destinations.SETUP) },
+                { navController.navigate(Destinations.LICENSES) },
             )
         }
+        composable(Destinations.LICENSES) { screens.licenses(back) }
         composable(Destinations.SETUP) { screens.setup(back) }
         composable(Destinations.BRISK_HISTORY) { screens.briskHistory(back) }
     }
