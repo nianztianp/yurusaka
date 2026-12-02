@@ -1,0 +1,594 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All UI text is Japanese and lives only here: there is no values-en (design G2, §7.3). -->
+<resources>
+    <string name="app_name">ゆる坂マップ</string>
+
+    <!-- Map screen -->
+    <string name="map_traffic">渋滞情報</string>
+    <string name="map_my_location">現在地へ移動</string>
+    <string name="map_route_empty">ここからここへ</string>
+
+    <!-- Search -->
+    <string name="search_hint">場所を検索</string>
+    <string name="search_clear">検索をクリア</string>
+    <string name="search_no_results">見つかりませんでした</string>
+
+    <!-- Errors -->
+    <string name="error_key_missing">Google Maps の API キーが設定されていません。local.properties の GOOGLE_MAPS_API_KEY を確認してください。</string>
+    <string name="error_network">通信に失敗しました。接続を確認してください。</string>
+    <string name="error_api">Google API エラー (%1$d)</string>
+    <string name="error_api_status">Google API エラー (%1$d %2$s)。API キーの制限 (パッケージ名・SHA-1・対象 API) を確認してください。</string>
+
+    <!-- Place sheet -->
+    <string name="place_close">閉じる</string>
+    <string name="place_rating">★ %1$s (%2$d件)</string>
+    <string name="place_rating_no_count">★ %1$s</string>
+    <string name="place_open_now">営業中</string>
+    <string name="place_closed_now">営業時間外</string>
+    <string name="place_hours">営業時間</string>
+    <string name="place_hours_show">全曜日を表示</string>
+    <string name="place_hours_hide">閉じる</string>
+    <string name="place_phone">電話</string>
+    <string name="place_website">ウェブサイト</string>
+    <string name="place_photo">写真</string>
+
+    <!-- Handoffs (design §7.7, §7.9, §5 R1) -->
+    <string name="action_open_google_maps">Google マップで開く</string>
+    <string name="action_open_tabelog">食べログで見る</string>
+    <string name="action_open_google_maps_en">英語の Google マップで開く</string>
+    <string name="action_open_street_view">ストリートビュー</string>
+
+    <!-- Errors (phase 2) -->
+    <string name="error_anchor_not_found">「どこの近く」の場所が見つかりませんでした</string>
+    <string name="error_no_location">現在地を取得できません。位置情報の許可を確認してください。</string>
+    <string name="error_no_anchor">基準になる場所がありません。場所を選ぶか、「どこの近く」を入力してください。</string>
+
+    <!-- Tabs (design §7.5) -->
+    <string name="tab_new">新しいタブ</string>
+    <string name="tab_add">タブを追加</string>
+    <string name="tab_close">タブを閉じる</string>
+    <string name="tab_menu">メニュー</string>
+    <string name="tab_rename_title">タブの名前を変更</string>
+    <string name="tab_rename_hint">タブ名</string>
+    <string name="tab_rename_reset">自動に戻す</string>
+    <string name="menu_my_places">マイプレイス</string>
+    <string name="menu_data_sync">データと同期</string>
+    <string name="result_open_in_new_tab">新しいタブで開く</string>
+    <string name="results_snapshot">保存時点 %1$s</string>
+    <string name="results_snapshot_updating">保存時点 %1$s(更新中…)</string>
+
+    <!-- Search box / history -->
+    <string name="search_nearby_toggle">近くのお店を探す</string>
+    <string name="search_history_recent">最近の検索</string>
+    <string name="search_history_clear">履歴を消去</string>
+
+    <!-- Nearby keyword search (design §7.4) -->
+    <string name="nearby_what">何を</string>
+    <string name="nearby_what_hint">例: インド料理</string>
+    <string name="nearby_where">どこの近く</string>
+    <string name="nearby_where_hint">例: 高田馬場駅</string>
+    <string name="nearby_search">この近くで探す</string>
+    <string name="nearby_collapse">たたむ</string>
+    <string name="nearby_anchor">基準: %1$s</string>
+    <string name="nearby_anchor_change">変更</string>
+    <string name="nearby_anchor_selected">選択中の場所</string>
+    <string name="nearby_anchor_pin">ピン</string>
+    <string name="nearby_anchor_my_location">現在地</string>
+    <string name="nearby_radius">範囲</string>
+    <string name="nearby_distance_walk">%1$s・徒歩約%2$d分</string>
+    <string name="nearby_anchor_marker">基準の場所</string>
+    <string name="nearby_syntax_hint">「インド料理 @ 高田馬場駅」のように 1 行でも探せます</string>
+    <string name="pin_title">地図のピン</string>
+    <string name="pin_clear">ピンを消す</string>
+
+    <!-- Place sheet additions -->
+    <string name="action_search_nearby">この近くで探す</string>
+    <string name="action_add_my_place">マイプレイスに追加</string>
+    <string name="action_go_here">ここへ行く</string>
+    <string name="action_go_from_here">ここから</string>
+    <string name="action_favorite_add">お気に入りに追加</string>
+    <string name="action_favorite_remove">お気に入りから外す</string>
+
+    <!-- My places (design §7.8) -->
+    <string name="my_places_title">マイプレイス</string>
+    <string name="my_places_empty">まだありません。場所の詳細から「マイプレイスに追加」できます。</string>
+    <string name="my_places_back">戻る</string>
+    <string name="my_places_add_title">マイプレイスに追加</string>
+    <string name="my_places_label">ラベル</string>
+    <string name="my_places_custom_label">ほかのラベル</string>
+    <string name="my_places_pin_chip">検索バーの下に表示する</string>
+    <string name="my_places_name">名前</string>
+    <string name="my_places_rename">名前を変更</string>
+    <string name="my_places_pin">ピン留め</string>
+    <string name="my_places_unpin">ピン留めを外す</string>
+    <string name="my_places_up">上へ</string>
+    <string name="my_places_down">下へ</string>
+    <string name="my_places_delete">削除</string>
+    <string name="my_places_delete_confirm">「%1$s」を削除しますか?</string>
+    <string name="my_places_show_on_map">地図で見る</string>
+    <string name="go_home">自宅へ</string>
+    <string name="go_home_choose">どの自宅へ行きますか?</string>
+    <string name="chip_go_to">ここへ行く</string>
+    <string name="chip_go_from">ここから</string>
+
+    <!-- Route search panel (design §7.1, §7.10) -->
+    <string name="route_from">出発地</string>
+    <string name="route_to">目的地</string>
+    <string name="route_my_location">現在地</string>
+    <string name="route_choose_destination">目的地を選んでください</string>
+    <string name="route_choose_origin">出発地を選んでください</string>
+    <string name="route_clear">ルートをクリア</string>
+    <string name="route_bookmark_add">ルートをブックマーク</string>
+    <string name="route_bookmark_remove">ブックマークを外す</string>
+    <string name="route_list_close">閉じる</string>
+    <string name="route_history_delete">ルートを削除</string>
+    <string name="route_history_unset">未選択</string>
+    <string name="route_history_recent">最近のルート</string>
+    <string name="route_history_title">ルートの履歴</string>
+    <string name="route_history_empty">まだ検索したルートはありません。</string>
+    <string name="route_bookmarks_title">ブックマークしたルート</string>
+    <string name="route_bookmarks_empty">ブックマークしたルートはまだありません。星のボタンで追加できます。</string>
+    <string name="route_list_tab_routes">ルート</string>
+    <string name="route_list_tab_places">場所</string>
+    <string name="route_list_places_history_empty">最近検索した場所はまだありません。</string>
+    <string name="route_list_places_bookmark_empty">お気に入りの場所はまだありません。場所の詳細の ☆ から追加できます。</string>
+    <string name="route_list_place_delete">場所を削除</string>
+    <string name="map_route_history">ルートの履歴</string>
+    <string name="map_route_bookmarks">ブックマークしたルート</string>
+    <string name="route_time_apply">設定</string>
+    <string name="route_time_reset">現在の時刻にリセット</string>
+    <string name="route_time_prev_day">前の日</string>
+    <string name="route_time_next_day">次の日</string>
+    <string name="route_time_tab_last">最終</string>
+    <string name="route_run_search">経路を検索</string>
+    <string name="route_results_collapse">ルート一覧を小さくする</string>
+    <string name="route_results_expand">ルート一覧を開く</string>
+    <string name="route_results_summary">%1$d 件のルート</string>
+    <string name="route_swap">出発と到着を入れ替え</string>
+    <string name="results_back">◀ %1$s %2$d件</string>
+    <string name="results_back_default">検索結果</string>
+    <string name="route_show_list">ルート一覧を表示</string>
+    <string name="route_collapse">ルート検索を閉じる</string>
+    <string name="route_expand">ルート検索を開く</string>
+    <string name="route_mode_now">今すぐ</string>
+    <string name="route_mode_depart">出発</string>
+    <string name="route_mode_arrive">到着</string>
+    <string name="route_mode_last">終電</string>
+    <string name="route_pick_time">日時を選ぶ</string>
+    <string name="route_research">再検索</string>
+    <string name="route_searching">ルートを検索しています…</string>
+    <string name="mid_search_a11y">この駅から再検索</string>
+
+    <!-- Pattern rows -->
+    <string name="route_summary">%1$s → %2$s</string>
+    <string name="pattern_walk">徒歩</string>
+    <!-- Walking routes: climb from the 国土地理院 DEM (docs/HILLS.md) -->
+    <string name="walk_climb">上り %1$d m</string>
+    <string name="walk_flat">ほぼ平坦</string>
+    <string name="walk_bubble_climb">↑%1$d m</string>
+    <string name="walk_flatter">坂の少ないルート</string>
+    <string name="walk_option_fastest">最短</string>
+    <string name="walk_option_flattest">坂が少ない</string>
+    <string name="walk_option_no_steep">急坂なし</string>
+    <string name="walk_option_no_slope">坂なし</string>
+    <string name="walk_option_less_steep">急坂が少ない</string>
+    <string name="walk_no_red_free">急坂なしのルートは見つかりませんでした（+30分以内）</string>
+    <string name="walk_far_no_steep">急坂なしなら +%1$d分（%2$d分）· 表示</string>
+    <string name="walk_far_no_slope">坂なしなら +%1$d分（%2$d分）· 表示</string>
+    <string name="walk_hidden_more">ほかに %1$d ルート（遅くて坂も同じ）</string>
+    <string name="walk_avoid_none_all">坂を避けるルートは見つかりませんでした</string>
+    <string name="settings_walk_avoid">坂の避け方（徒歩）</string>
+    <string name="settings_walk_avoid_note">最短ルートより12分以内の遠回りで、条件に合う一番早いルートを最初に表示します。</string>
+    <string name="walk_avoid_default">おまかせ</string>
+    <string name="walk_avoid_steep">急な坂（赤）を避ける</string>
+    <string name="walk_avoid_all">坂（橙・赤）を避ける</string>
+    <string name="walk_option_osm">OSM経路</string>
+    <string name="walk_option_manual_via">経由</string>
+    <string name="walk_osm_credit_short">© OpenStreetMap contributors · 経路</string>
+    <string name="walk_osm_credit">© OpenStreetMap contributors · 経路: Valhalla（OSM）</string>
+    <string name="manual_via_remove">経由を外す</string>
+    <string name="manual_via_failed">この地点を通るルートを作れませんでした</string>
+    <string name="action_via_here">ここを経由</string>
+    <string name="walk_steepest">最大勾配 %1$d%%</string>
+    <string name="walk_slope_legend">赤 = 急な上り（8％〜）・橙 = 上り（4％〜）</string>
+    <string name="walk_slope_legend_down">紫 = 急な下り（8％〜）</string>
+    <string name="walk_slope_source">標高: 国土地理院（標高タイルを加工）</string>
+    <string name="walk_show_steps">道順を見る</string>
+    <string name="walk_hide_steps">道順を閉じる</string>
+    <string name="pattern_duration">%1$d分</string>
+
+    <!-- Route card -->
+    <string name="card_walk">徒歩 %1$d分 (%2$d m)</string>
+    <string name="card_exit">出口: %1$s</string>
+    <string name="card_entrance">入口: %1$s</string>
+    <string name="card_steps_show">道順を表示</string>
+    <string name="card_steps_hide">道順を隠す</string>
+    <string name="card_total">所要 %1$d分</string>
+    <string name="card_walk_total_note">Google マップの徒歩ルート</string>
+    <string name="card_follow">道案内を開始</string>
+
+    <!-- Handoffs (design §7.7: the label always shows the time it carries) -->
+    <string name="handoff_yahoo">実際の時刻を見る</string>
+    <string name="handoff_maps_now">Google マップで開く</string>
+    <string name="handoff_maps_depart">出発 %1$s で開く</string>
+    <string name="handoff_maps_arrive">到着 %1$s で開く</string>
+    <string name="handoff_maps_last">終電 %1$s で開く</string>
+    <string name="handoff_in_app_browser">アプリ内ブラウザで開く</string>
+    <string name="handoff_mode_depart">出発 %1$s</string>
+    <string name="handoff_mode_arrive">到着 %1$s</string>
+    <string name="handoff_mode_last">終電 %1$s</string>
+    <string name="web_title">Google マップ</string>
+    <string name="web_back">戻る</string>
+    <string name="web_close">閉じる</string>
+    <string name="web_open_browser">ブラウザで開く</string>
+    <string name="web_blank">このページを表示できませんでした。ブラウザで開いてください。</string>
+
+    <!-- Endpoint picker -->
+    <string name="picker_title_from">出発地を選ぶ</string>
+    <string name="picker_title_to">目的地を選ぶ</string>
+    <string name="picker_title_via">経由地を選ぶ</string>
+    <string name="along_pick_via">経由地を指定（自宅・住所など）</string>
+    <string name="picker_my_location">現在地</string>
+    <string name="picker_pin">地図のピン</string>
+    <string name="picker_selected_place">選択中の場所: %1$s</string>
+    <string name="picker_my_places">保存した場所</string>
+    <string name="picker_section_my_places">マイプレイス</string>
+    <string name="picker_section_favorites">お気に入り</string>
+    <string name="picker_favorites_more">もっと見る（あと%1$d件）</string>
+    <string name="picker_my_places_count">%1$d件</string>
+    <string name="picker_my_places_expand">開く</string>
+    <string name="picker_my_places_collapse">閉じる</string>
+    <string name="picker_search_hint">場所を検索</string>
+    <string name="picker_details">詳細を見る</string>
+    <string name="suggestion_nearest">最寄り</string>
+    <string name="picker_copy_to_field">入力欄にコピー</string>
+    <string name="picker_cancel">キャンセル</string>
+    <string name="picker_no_results">見つかりませんでした</string>
+
+    <!-- Date and time dialogs -->
+
+    <!-- Route errors (each one offers the Google マップ handoff) -->
+    <string name="route_error_no_location">現在地を取得できません。位置情報の許可を確認してください。</string>
+    <string name="route_error_network">ルートの検索に失敗しました。通信を確認してください。</string>
+    <string name="route_error_api">ルートの検索に失敗しました (%1$d)。</string>
+    <string name="route_error_fallback">代わりに Google マップで開けます。</string>
+
+    <!-- Follow mode -->
+    <string name="follow_stop">終了</string>
+    <string name="follow_waiting">現在地を取得しています…</string>
+    <string name="follow_no_permission">位置情報の許可がないため追従できません。</string>
+    <string name="follow_remaining">残り %1$s</string>
+    <string name="follow_eta">約%1$d分（%2$s着）</string>
+    <string name="follow_eta_short">1分未満（%1$s着）</string>
+    <string name="follow_in">%1$s先</string>
+    <string name="follow_arrived">目的地に到着しました</string>
+    <string name="follow_off_route">ルートから外れています (%1$d m)</string>
+    <string name="follow_via_next">経由: %1$s · %2$s先</string>
+    <string name="follow_stop_reached">%1$sに着きました</string>
+    <string name="follow_last_stretch">目的地まで直進</string>
+    <string name="follow_uphill_ahead">▲ %1$s先から上り坂（%2$s）</string>
+    <string name="follow_steep_ahead">▲ %1$s先から急な上り坂（%2$s）</string>
+    <string name="follow_uphill_now">▲ 上り坂 あと %1$s</string>
+    <string name="follow_steep_down">▼ 急な下り</string>
+    <string name="follow_steep_now">▲ 急な上り坂 あと %1$s</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$s km</string>
+
+    <!-- Data & sync (design §7.8) -->
+    <string name="sync_title">バックアップ</string>
+    <string name="data_export">すべてのデータを書き出す (JSON)</string>
+    <string name="data_import">JSON ファイルから読み込む</string>
+    <string name="data_export_done">書き出しました</string>
+    <string name="data_import_done">%1$d 件を読み込みました</string>
+    <string name="data_import_failed">読み込めませんでした: %1$s</string>
+    <string name="data_io_failed">ファイルの読み書きに失敗しました</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">キャンセル</string>
+    <string name="dialog_save">保存</string>
+
+    <!-- Menu / navigation (phase 4) -->
+    <string name="menu_saved">お気に入り・履歴・リスト</string>
+    <string name="menu_settings">設定</string>
+    <string name="menu_request_log">リクエストログ</string>
+    <string name="nav_back">戻る</string>
+
+    <!-- Request log (design §8) -->
+    <string name="reqlog_title">リクエストログ</string>
+    <string name="reqlog_note">このアプリが送った通信の記録です (最新 %1$d 件、この端末だけに保存)。キーやトークンは *** で隠されます。</string>
+    <string name="reqlog_empty">まだ記録がありません</string>
+    <string name="reqlog_empty_filtered">このホストの記録はありません</string>
+    <string name="reqlog_filter_all">すべてのホスト</string>
+    <string name="reqlog_clear">ログを消去</string>
+    <string name="reqlog_clear_confirm">リクエストログをすべて消去しますか?</string>
+    <string name="reqlog_status">%1$d</string>
+    <string name="reqlog_status_failed">失敗</string>
+    <string name="reqlog_size_unknown">サイズ不明</string>
+    <string name="reqlog_duration">%1$d ms</string>
+    <string name="reqlog_detail_title">リクエストの詳細</string>
+    <string name="reqlog_detail_time">時刻</string>
+    <string name="reqlog_detail_method">メソッド</string>
+    <string name="reqlog_detail_host">ホスト</string>
+    <string name="reqlog_detail_endpoint">エンドポイント</string>
+    <string name="reqlog_detail_params">パラメータ</string>
+    <string name="reqlog_detail_body">リクエスト本文</string>
+    <string name="reqlog_detail_fieldmask">フィールドマスク</string>
+    <string name="reqlog_detail_status">ステータス</string>
+    <string name="reqlog_detail_size">レスポンスサイズ</string>
+    <string name="reqlog_detail_duration">所要時間</string>
+    <string name="reqlog_detail_error">エラー</string>
+    <string name="reqlog_detail_none">なし</string>
+
+    <!-- Settings (design §9) -->
+    <string name="settings_title">設定</string>
+    <string name="settings_keys_title">API キー</string>
+    <string name="settings_keys_note">あなたの Google API キー（検索・ルート用）です。Android Keystore の鍵で暗号化して保存されます。地図の表示はアプリに組み込まれたキー（地図表示専用・無料）を使います。</string>
+    <string name="settings_key_google">Google API キー (Places / Routes)</string>
+    <string name="settings_key_source_override">上書き中</string>
+    <string name="settings_key_source_build">ビルド設定 (local.properties)</string>
+    <string name="settings_key_source_none">未設定</string>
+    <string name="settings_key_source_label">使用中: %1$s</string>
+    <string name="settings_key_input_hint">新しい値を入力</string>
+    <string name="settings_key_save">保存</string>
+    <string name="settings_key_remove">上書きを削除</string>
+    <string name="settings_key_show">表示する</string>
+    <string name="settings_key_hide">隠す</string>
+    <string name="settings_key_saved">保存しました</string>
+    <string name="settings_key_save_failed">キーを保存できませんでした。この端末の鍵ストアが使えない可能性があります。</string>
+    <string name="settings_maps_sdk_note">キーは「Android アプリ」に制限し、Places API (New) と Routes API だけを許可してください。</string>
+    <string name="settings_route_title">ルート</string>
+    <string name="settings_data_title">データ</string>
+    <string name="settings_open_data_sync">バックアップ（書き出し・読み込み）</string>
+    <string name="settings_open_request_log">リクエストログ</string>
+    <string name="settings_crash_title">クラッシュログ</string>
+    <string name="settings_crash_note">アプリが異常終了したときの記録を、この端末だけに保存します。自動では送信されません。</string>
+    <string name="settings_crash_empty">クラッシュの記録はありません</string>
+    <string name="settings_crash_view">表示</string>
+    <string name="settings_crash_share">共有</string>
+    <string name="settings_crash_clear">消去</string>
+    <string name="settings_crash_share_title">クラッシュログを共有</string>
+    <string name="settings_crash_dialog_title">クラッシュログ</string>
+    <string name="share_no_text">共有された内容から場所の名前を読み取れませんでした</string>
+    <!-- アプリの更新 (self-update from GitHub Releases) -->
+    <string name="update_title">アプリの更新</string>
+    <string name="update_note">新しい版が GitHub で公開されると、起動時に知らせて、その場で入れ替えられます。トークンは不要です。</string>
+    <string name="update_token_label">GitHub トークン（任意・読み取り専用）</string>
+    <string name="update_token_set">設定済み</string>
+    <string name="update_token_not_set">未設定（なしで確認します）</string>
+    <string name="update_token_remove">トークンを削除</string>
+    <string name="update_check">更新を確認</string>
+    <string name="update_checking">確認中…</string>
+    <string name="update_up_to_date">最新の版です</string>
+    <string name="update_available_title">新しい版 %1$s があります</string>
+    <string name="update_install">更新する</string>
+    <string name="update_later">あとで</string>
+    <string name="update_hide">閉じる</string>
+    <string name="update_retry">もう一度</string>
+    <string name="update_downloading">ダウンロード中…</string>
+    <string name="update_downloading_percent">ダウンロード中 %1$d%%</string>
+    <string name="update_installing">インストールの確認画面に進んでください</string>
+    <string name="update_failed_title">更新できませんでした</string>
+    <string name="update_permission_hint">初めてのときだけ「この提供元のアプリを許可」の画面が開きます。許可して戻り、もう一度「更新する」を押してください。</string>
+    <string name="update_error_no_token">GitHub トークンが未設定です</string>
+    <string name="update_error_unauthorized">トークンが無効か、期限切れです</string>
+    <string name="update_error_not_found">リポジトリを開けません（404）。トークンにこのリポジトリの読み取り権限（Contents: Read）があるか確認してください</string>
+    <string name="update_error_no_release">まだリリースが公開されていません（トークンは有効です）</string>
+    <string name="update_error_no_apk">最新のリリースに APK が付いていません</string>
+    <string name="update_error_network">通信できませんでした</string>
+    <string name="update_error_server">GitHub から正しい応答がありませんでした</string>
+    <string name="update_error_bad_apk">ダウンロードした APK がこのアプリのものではないか、版が新しくありません</string>
+    <string name="update_error_incompatible">今入っているアプリと署名が違うため入れ替えられません</string>
+    <string name="update_error_storage">空き容量が足りません</string>
+    <string name="update_error_install">インストールに失敗しました</string>
+    <string name="settings_about_title">アプリについて</string>
+    <string name="settings_version">バージョン %1$s</string>
+
+    <!-- Favorites, history and lists (design §5 R1, §7.8) -->
+    <string name="saved_title">お気に入り・履歴・リスト</string>
+    <string name="saved_tab_favorites">お気に入り</string>
+    <string name="saved_tab_history">履歴</string>
+    <string name="saved_tab_lists">リスト</string>
+    <string name="saved_favorites_empty">お気に入りはまだありません。場所の詳細の ☆ から追加できます。</string>
+    <string name="saved_history_empty">検索履歴はありません</string>
+    <string name="saved_lists_empty">リストはまだありません</string>
+    <string name="saved_delete">削除</string>
+    <string name="saved_history_clear_all">履歴をすべて消去</string>
+    <string name="saved_history_clear_confirm">検索履歴をすべて消去しますか?</string>
+    <string name="saved_history_kind_place">場所</string>
+    <string name="saved_history_kind_query">検索</string>
+    <string name="saved_favorite_delete_confirm">「%1$s」をお気に入りから外しますか?</string>
+    <string name="saved_list_new">新しいリスト</string>
+    <string name="saved_list_name">リスト名</string>
+    <string name="saved_list_create">作成</string>
+    <string name="saved_list_rename">名前を変更</string>
+    <string name="saved_list_delete">リストを削除</string>
+    <string name="saved_list_delete_confirm">リスト「%1$s」を削除しますか?</string>
+    <string name="saved_list_count">%1$d 件</string>
+    <string name="saved_list_empty">このリストは空です。場所の詳細の「リストに追加」から追加できます。</string>
+    <string name="saved_list_remove_item">リストから外す</string>
+    <string name="saved_list_export_csv">CSV に書き出す</string>
+    <string name="saved_lists_export_all_csv">すべてのリストを CSV に書き出す</string>
+    <string name="saved_csv_done">CSV を書き出しました</string>
+    <string name="saved_csv_failed">ファイルの書き込みに失敗しました</string>
+    <string name="action_add_to_list">リストに追加</string>
+    <string name="add_to_list_title">リストに追加</string>
+    <string name="add_to_list_in_list">追加済み</string>
+    <string name="add_to_list_none">リストがありません。下で作成してください。</string>
+
+    <!-- Location permission (phase 4 review) -->
+    <string name="location_permission_denied">位置情報の許可がありません。現在地を使うには、設定から許可してください。</string>
+    <string name="location_permission_open_settings">アプリの設定を開く</string>
+
+    <!-- ルート沿いで探す (docs/ROUTE_SEARCH.md) -->
+    <string name="along_open">ルート沿いで探す</string>
+    <string name="along_title">ルート沿いで探す</string>
+    <string name="along_keywords">何を探す（最大 %1$d 個）</string>
+    <string name="along_keyword_hint">ほかのキーワード（例: まいばすけっと）</string>
+    <string name="along_keyword_add">追加</string>
+    <string name="along_level">寄り道の目安</string>
+    <string name="along_level_none">寄り道なし</string>
+    <string name="along_level_slight">少し</string>
+    <string name="along_level_full">しっかり</string>
+    <string name="along_level_suffix">寄り道</string>
+    <string name="along_level_chip">%1$s（+%2$d分まで）</string>
+    <string name="along_search">探す</string>
+    <string name="along_searching">ルート沿いを探しています…</string>
+    <string name="along_retry">もう一度探す</string>
+    <string name="along_bar">ルート沿い: %1$s · %2$s</string>
+    <string name="along_bar_open">ルート沿いの検索を開く</string>
+    <string name="along_results_title">%1$s · %2$d件</string>
+    <string name="along_close">ルート沿いの結果を閉じる</string>
+    <string name="along_none_none">寄り道なしでは見つかりませんでした</string>
+    <string name="along_none_slight">少し寄り道でも見つかりませんでした</string>
+    <string name="along_none_full">ルート沿いに見つかりませんでした</string>
+    <string name="along_offer_slight">少し寄り道で探す？</string>
+    <string name="along_offer_full">しっかり寄り道で探す？</string>
+    <string name="along_offer_count">%1$d件あります</string>
+    <string name="along_other_keywords">ほかのキーワードで探す</string>
+    <string name="along_detour">+%1$d分</string>
+    <string name="along_detour_estimate">約+%1$d分</string>
+    <string name="along_off_route">ルート上から徒歩%1$d分</string>
+    <string name="along_marker_title">%1$d. %2$s</string>
+    <string name="via_add">経由する</string>
+    <string name="via_added">経由中</string>
+    <string name="via_stop_row">経由: %1$s</string>
+    <string name="via_remove">経由地を外す</string>
+    <string name="via_updating">ルートを更新しています…</string>
+    <string name="via_failed">経由地を追加できませんでした</string>
+    <string name="along_refresh">再検索</string>
+    <string name="station_walk_from">駅から歩く</string>
+    <!-- 「この坂を迂回」 card (0.4.3) -->
+    <string name="detour_title">急な上り坂 · %1$s · 最大 %2$d%% · 登ると約%3$d分</string>
+    <string name="detour_searching">迂回ルートを探しています…</string>
+    <string name="detour_found_recommended">迂回 +%1$d分（上り %2$d m）· おすすめ</string>
+    <string name="detour_found_recommended_flat">迂回 +%1$d分 · おすすめ</string>
+    <string name="detour_found_other">迂回すると +%1$d分 · 登った方が早いです</string>
+    <string name="detour_apply">迂回する</string>
+    <string name="detour_apply_anyway">それでも迂回</string>
+    <string name="detour_keep">このまま</string>
+    <string name="detour_none">この坂を避ける道は見つかりませんでした</string>
+    <string name="detour_close">閉じる</string>
+    <string name="detour_dismiss">閉じる</string>
+    <string name="settings_detour_limit">迂回してよい時間</string>
+    <string name="settings_long_climb">長い坂とみなす時間</string>
+    <string name="settings_detour_note">長い坂なら、登る時間の2倍まで迂回をすすめます</string>
+    <string name="settings_minutes_value">%1$d分</string>
+    <!-- 快走 (docs/BRISK_WALK.md) -->
+    <string name="brisk_button">🏃 快走</string>
+    <string name="brisk_dialog_title">快走を始める</string>
+    <string name="brisk_mode_interval">インターバル</string>
+    <string name="brisk_mode_interval_sub">%1$d分 速く / %2$d分 ゆっくり（健康）</string>
+    <string name="brisk_mode_time">タイム挑戦</string>
+    <string name="brisk_mode_time_sub">Google の時間より %1$d%% 短く・目標 %2$s（速さ）</string>
+    <string name="brisk_start">開始</string>
+    <string name="brisk_fast">速く %1$s</string>
+    <string name="brisk_slow">ゆっくり %1$s</string>
+    <string name="brisk_elapsed">⏱ %1$s</string>
+    <string name="brisk_sets">%1$dセット</string>
+    <string name="brisk_target">目標 %1$s</string>
+    <string name="brisk_ahead">+%1$s 先行</string>
+    <string name="brisk_behind">−%1$s 遅れ</string>
+    <string name="brisk_slope">坂なので自分のペースで</string>
+    <string name="brisk_sec">%1$d秒</string>
+    <string name="brisk_min_sec">%1$d分%2$d秒</string>
+    <string name="brisk_result_arrived">%1$s で到着</string>
+    <string name="brisk_result_ended">%1$s で終了</string>
+    <string name="brisk_result_avg">平均 %1$d m/分</string>
+    <string name="brisk_result_achieved">🎉 達成</string>
+    <string name="brisk_result_miss">あと %1$s</string>
+    <string name="brisk_result_interval">速歩 %1$dセット</string>
+    <string name="brisk_result_total">合計 %1$s</string>
+    <string name="brisk_result_dismiss">閉じる</string>
+    <string name="brisk_result_history">記録</string>
+    <string name="brisk_result_new_best">自己ベスト更新！</string>
+    <string name="settings_brisk_history">記録を見る</string>
+    <string name="brisk_history_title">快走の記録</string>
+    <string name="brisk_history_back">戻る</string>
+    <string name="brisk_history_menu">メニュー</string>
+    <string name="brisk_history_delete_all">すべて削除</string>
+    <string name="brisk_history_delete">削除</string>
+    <string name="brisk_history_week">今週</string>
+    <string name="brisk_history_month">今月</string>
+    <string name="brisk_history_stat_count">回数</string>
+    <string name="brisk_history_stat_time">合計時間</string>
+    <string name="brisk_history_stat_distance">合計距離</string>
+    <string name="brisk_history_stat_sets">速歩セット</string>
+    <string name="brisk_history_times">%1$d回</string>
+    <string name="brisk_history_empty">まだ記録がありません。快走を 1 分以上歩いて終えると、ここに残ります。</string>
+    <string name="brisk_history_time_headline">%1$s · %2$s / 目標 %3$s</string>
+    <string name="brisk_history_headline">%1$s · %2$s</string>
+    <string name="brisk_history_missed">未達成</string>
+    <string name="brisk_history_ended_early">途中で終了</string>
+    <string name="brisk_history_best">自己ベスト</string>
+    <string name="brisk_history_route">%1$s → %2$s</string>
+    <string name="brisk_history_here">現在地</string>
+    <string name="brisk_history_destination">目的地</string>
+    <string name="brisk_history_confirm_title">記録を削除</string>
+    <string name="brisk_history_confirm_one">この記録を削除しますか？</string>
+    <string name="brisk_history_confirm_all">すべての快走の記録を削除しますか？ 元に戻せません。</string>
+    <string name="map_my_location_heading">進行方向を上にして表示中（タップで北を上に戻す）</string>
+    <string name="settings_brisk_title">快走</string>
+    <string name="settings_brisk_mode">最初に選ぶモード</string>
+    <string name="settings_brisk_fast">速く歩く時間</string>
+    <string name="settings_brisk_slow">ゆっくり歩く時間</string>
+    <string name="settings_brisk_goal">タイム挑戦の目標（Google の時間より短く）</string>
+    <string name="settings_brisk_goal_value">%1$d%%</string>
+    <string name="settings_brisk_vibrate">バイブで知らせる</string>
+    <string name="settings_brisk_note">急な坂（赤・紫）は目標に入れず、橙の坂はゆるめの目標です</string>
+
+    <!-- 電車・バスで行く (transit handoff; this app has no transit routing) -->
+    <string name="transit_title">電車・バスで行く</string>
+    <string name="transit_long_walk">徒歩だと約%1$d分かかります。電車やバスは乗換アプリで調べられます。</string>
+    <string name="transit_no_walk">徒歩ルートはありません（遠すぎるか、見つかりませんでした）。電車やバスは乗換アプリで調べられます。</string>
+    <string name="transit_google">Google マップで電車・バス</string>
+    <string name="route_error_google_key">Google の API キーが未設定です。設定 → API キーで入力してください。</string>
+    <string name="data_backup_note">保存した場所・リスト・履歴を1つの JSON ファイルに書き出し、あとで読み込めます（バックアップや機種変更用）。ファイルはこの端末の外には送られません。</string>
+
+    <!-- はじめに (first-run setup) -->
+    <string name="setup_title">はじめに</string>
+    <string name="setup_intro">ゆる坂マップは、坂の少ない徒歩ルートと快走（早歩き）のための地図アプリです。地図はそのまま表示できますが、検索とルートにはあなた自身の Google API キーが必要です。</string>
+    <string name="setup_required">必須</string>
+    <string name="setup_optional">任意</string>
+    <string name="setup_google_title">Google Maps Platform の API キー</string>
+    <string name="setup_google_body">場所の検索・場所の詳細・徒歩ルートに使います。Google Cloud で無料枠があり、個人の利用ならふつうは無料の範囲に収まります（請求先アカウントの登録は必要です）。</string>
+    <string name="setup_google_steps">1. Google Cloud でプロジェクトを作り、「Places API (New)」と「Routes API」を有効にする
+2. API キーを作り、「Android アプリ」に制限して下のパッケージ名と SHA-1 を登録する
+3. API の制限で Places API (New) と Routes API だけを許可する
+4. 予算アラートや割り当て上限を設定しておく
+5. キーを下に貼り付ける</string>
+    <string name="setup_package">パッケージ名: %1$s</string>
+    <string name="setup_sha1">署名の SHA-1: %1$s</string>
+    <string name="setup_copy_package">パッケージ名をコピー</string>
+    <string name="setup_copy_sha1">SHA-1 をコピー</string>
+    <string name="setup_open_guide">くわしい手順</string>
+    <string name="setup_open_console">Google Cloud を開く</string>
+    <string name="setup_already_set">設定済み（変える場合だけ入力）</string>
+    <string name="setup_google_field">Google API キー</string>
+    <string name="setup_cost_note">キーはこの端末に暗号化して保存され、Google のサーバーにだけ送られます。料金と利用状況はあなたの Google Cloud アカウントで確認できます。</string>
+    <string name="setup_valhalla_title">OpenStreetMap の経路サーバー（Valhalla）</string>
+    <string name="setup_valhalla_body">入れると、Google とは別に OpenStreetMap のデータで坂の少ない道をもう1本探します。空欄なら使いません。公開サーバーには利用条件（1秒に1回まで など）があります。くわしくは手順のページへ。</string>
+    <string name="setup_valhalla_field">サーバーの URL（例: https://…/route）</string>
+    <string name="setup_transit_note">電車・バスのルート検索はこのアプリにはありません。徒歩が長いときは Google マップ / Yahoo!乗換案内で開くボタンを出します。</string>
+    <string name="setup_hill_note">坂は国土地理院の標高データから計算した目安です。歩道橋・階段・地下道などは実際と違うことがあります。歩きながら画面を見ないでください。</string>
+    <string name="setup_terms_note">使い始めると、ゆる坂マップの利用規約とプライバシーポリシー、および Google マップ / Google Earth 追加利用規約に同意したことになります。</string>
+    <string name="setup_start">はじめる</string>
+    <string name="setup_start_without_key">キーなしで地図だけ見る</string>
+    <string name="setup_without_key_note">あとで 設定 → API キー から入力できます。</string>
+
+    <!-- 設定 additions -->
+    <string name="settings_key_how">キーの取り方（はじめに を開く）</string>
+    <string name="settings_key_valhalla">OpenStreetMap 経路サーバー（任意）</string>
+    <string name="settings_valhalla_note">空欄なら OpenStreetMap の経路候補は出しません。</string>
+    <string name="settings_transit_suggest">電車・バスを提案する徒歩時間</string>
+    <string name="settings_transit_suggest_note">徒歩ルートがこの時間より長いとき（または徒歩ルートがないとき）、Google マップ / Yahoo!乗換案内で電車・バスを調べるボタンを出します。</string>
+    <string name="about_terms">利用規約</string>
+    <string name="about_privacy">プライバシーポリシー</string>
+    <string name="about_google_terms">Google マップ / Google Earth 追加利用規約</string>
+    <string name="about_google_terms_short">Google の規約</string>
+    <string name="about_google_privacy">Google プライバシーポリシー</string>
+    <string name="about_source">ソースコード（GitHub）</string>
+    <string name="about_credits">地図・場所・徒歩ルート: Google
+標高: 国土地理院の地理院タイル（標高タイル）を加工して作成
+OpenStreetMap の経路（使う場合）: © OpenStreetMap contributors</string>
+    <string name="no_key_banner">検索とルートには、あなたの Google API キーが必要です</string>
+    <string name="no_key_banner_action">設定する</string>
+</resources>

@@ -1,0 +1,14 @@
+name: 要望 / Feature request
+description: こうなったらいいな / An idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること / The problem
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: こうなってほしい / What you would like

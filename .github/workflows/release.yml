@@ -1,0 +1,124 @@
+# Publishes the signed release APK as a GitHub Release; the app's updater (設定 → アプリの更新) installs the latest one.
+#
+# Shipping a version = bump `versionName` in app/build.gradle.kts and merge to main. This workflow then creates the
+# tag `v<versionName>` and the release. A version whose release already has an APK is skipped, so other merges do not
+# rebuild. "Run workflow" (manual) publishes the current version if it has no APK yet.
+#
+# Repository secrets (Settings → Secrets and variables → Actions). They are never available to pull requests from forks.
+#   YURUSAKA_KEYSTORE_BASE64    the release keystore (.jks), base64 in one line
+#   YURUSAKA_KEYSTORE_PASSWORD  its password (PKCS12: store and key password are the same)
+#   MAPS_SDK_API_KEY            the project's Maps SDK key: restricted to this app's package + signing SHA-1 and to
+#                               "Maps SDK for Android" only (map loads without a map ID are free and unlimited)
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEYSTORE_BASE64: ${{ secrets.YURUSAKA_KEYSTORE_BASE64 }}
+      YURUSAKA_KEYSTORE_PASSWORD: ${{ secrets.YURUSAKA_KEYSTORE_PASSWORD }}
+      MAPS_SDK_API_KEY: ${{ secrets.MAPS_SDK_API_KEY }}
+      # SHA-1 of the release certificate (lower case, no colons); also in docs/API_KEYS.md.
+      EXPECTED_SHA1: e8efdcdd274beede883e60006453ef0c5bd742b4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version and tag
+        id: ver
+        run: |
+          name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
+          [ -n "$name" ] || { echo "::error::versionName not found in app/build.gradle.kts"; exit 1; }
+          tag="v$name"
+          skip=false
+          if gh release view "$tag" --json assets -q '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+            echo "$tag is already released (APK attached): nothing to build"
+            skip=true
+          fi
+          { echo "name=$name"; echo "tag=$tag"; echo "skip=$skip"; } >> "$GITHUB_OUTPUT"
+
+      - name: Required secrets
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_BASE64" ] || missing="$missing YURUSAKA_KEYSTORE_BASE64"
+          [ -n "$YURUSAKA_KEYSTORE_PASSWORD" ] || missing="$missing YURUSAKA_KEYSTORE_PASSWORD"
+          [ -n "$MAPS_SDK_API_KEY" ] || missing="$missing MAPS_SDK_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets (Settings > Secrets and variables > Actions):$missing"
+            exit 1
+          fi
+
+      - name: Keystore
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "YURUSAKA_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        if: steps.ver.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.ver.outputs.skip != 'true'
+        with:
+          cache-cleanup: on-success
+
+      - name: Android SDK packages
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Test and build
+        if: steps.ver.outputs.skip != 'true'
+        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
+
+      - name: Signature must be the release key
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          [ -f "$apk" ] || { echo "::error::$apk was not built (unsigned build?)"; exit 1; }
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          sha1=$("$apksigner" verify --print-certs "$apk" | grep 'SHA-1' | head -1 | sed 's/.*: //')
+          if [ "$sha1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::Unexpected signing certificate (SHA-1 $sha1)"
+            exit 1
+          fi
+
+      - name: Publish
+        if: steps.ver.outputs.skip != 'true'
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "yurusaka-$VERSION_NAME.apk"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "ゆる坂マップ $VERSION_NAME" \
+              --notes "ゆる坂マップ $VERSION_NAME（β）。インストールと API キーの設定: README.md / docs/API_KEYS.md"
+          fi
+          gh release upload "$TAG" "yurusaka-$VERSION_NAME.apk" --clobber
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

@@ -1,0 +1,50 @@
+{
+ "routes": [
+  {
+   "distanceMeters": 480,
+   "duration": "396s",
+   "polyline": {
+    "encodedPolyline": "s|rxEszssYkCcB_DoFScGbBcBnA{@cLvB"
+   },
+   "legs": [
+    {
+     "steps": [
+      {
+       "distanceMeters": 140,
+       "staticDuration": "112s",
+       "polyline": {
+        "encodedPolyline": "s|rxEszssYkCcB_DoF"
+       },
+       "navigationInstruction": {
+        "maneuver": "DEPART",
+        "instructions": "北東に進む"
+       }
+      },
+      {
+       "distanceMeters": 170,
+       "staticDuration": "140s",
+       "polyline": {
+        "encodedPolyline": "_fsxEgetsYScGbBcB"
+       },
+       "navigationInstruction": {
+        "maneuver": "TURN_RIGHT",
+        "instructions": "右折して <b>道玄坂</b> に入る"
+       }
+      },
+      {
+       "distanceMeters": 170,
+       "staticDuration": "144s",
+       "polyline": {
+        "encodedPolyline": "ocsxEoptsYnA{@cLvB"
+       },
+       "navigationInstruction": {
+        "maneuver": "TURN_LEFT",
+        "instructions": "左折"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

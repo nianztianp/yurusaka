@@ -1,0 +1,57 @@
+package io.github.nianztianp.yurusaka.ui.route
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
+import io.github.nianztianp.yurusaka.core.route.walk.BriskSettings
+import io.github.nianztianp.yurusaka.data.local.RouteSettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** The 快走 settings in DataStore: defaults, round trip and clamping. */
+class BriskSettingsStoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun withRepo(block: suspend (RouteSettingsRepository) -> Unit) {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(tmp.root, "s.preferences_pb") })
+            runBlocking { block(RouteSettingsRepository(store)) }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun defaults() = withRepo { repo ->
+        assertEquals(BriskSettings(), repo.brisk.first())
+        assertEquals(BriskMode.INTERVAL, repo.brisk.first().mode)
+    }
+
+    @Test fun valuesRoundTrip() = withRepo { repo ->
+        repo.setBriskMode(BriskMode.TIME_ATTACK)
+        repo.setBriskFastMin(4)
+        repo.setBriskSlowMin(2)
+        repo.setBriskGoalPercent(25)
+        repo.setBriskVibrate(false)
+        assertEquals(BriskSettings(BriskMode.TIME_ATTACK, 4, 2, 25, false), repo.brisk.first())
+    }
+
+    @Test fun valuesAreClamped() = withRepo { repo ->
+        repo.setBriskFastMin(0)
+        repo.setBriskSlowMin(99)
+        repo.setBriskGoalPercent(5)
+        assertEquals(BriskSettings.MIN_PHASE_MIN, repo.brisk.first().fastMin)
+        assertEquals(BriskSettings.MAX_PHASE_MIN, repo.brisk.first().slowMin)
+        assertEquals(BriskSettings.MIN_GOAL_PERCENT, repo.brisk.first().goalPercent)
+        repo.setBriskGoalPercent(95)
+        assertEquals(BriskSettings.MAX_GOAL_PERCENT, repo.brisk.first().goalPercent)
+    }
+}

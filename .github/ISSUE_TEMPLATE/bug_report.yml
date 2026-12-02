@@ -1,0 +1,31 @@
+name: 不具合 / Bug
+description: うまく動かないところ / Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        API キー・自宅の住所や位置が写ったスクリーンショットは載せないでください。
+        Please don't post screenshots that show your API key or your home location.
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きた？ / What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順 / Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: アプリの版 / App version
+      description: 設定 → アプリについて / Settings → About
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 端末と Android の版 / Device and Android version
