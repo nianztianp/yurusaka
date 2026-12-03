@@ -22,7 +22,7 @@ Maps Compose. `minSdk 33`, compile/target 36. Versions: `gradle/libs.versions.to
 
 - `app/src/main/kotlin/io/github/nianztianp/yurusaka/`: `ui/` (Compose), `core/` (pure logic, no Android imports),
   `data/` (REST clients, Room, DataStore), `platform/` (handoff URLs, location, crash log, updater), `di/`.
-- `docs/`: `API_KEYS.md` (user guide), `HILLS.md`, `BRISK_WALK.md` (design logs).
+- `docs/`: `ARCHITECTURE.md`, `UI.md`, `ROUTE_SEARCH.md` (contributor docs), `API_KEYS.md` (user guide), `HILLS.md`, `BRISK_WALK.md` (design logs).
 
 ## Hard rules
 
@@ -49,3 +49,12 @@ Maps Compose. `minSdk 33`, compile/target 36. Versions: `gradle/libs.versions.to
 Bump `versionName` in `app/build.gradle.kts` (versionCode is derived) and merge to `main`: `.github/workflows/release.yml`
 builds, signs (repository secrets) and publishes the GitHub Release that the in-app updater installs. Work goes through
 a branch and a pull request; CI (`ci.yml`) must pass.
+
+## Read when relevant
+
+- `docs/ARCHITECTURE.md`: before adding a screen, repository, table or DAO, touching keys or storage, or moving logic between layers.
+- `docs/UI.md`: before changing the map screen, floating buttons, route panel, date-time dialog, endpoint picker, Back handling or route history.
+- `docs/ROUTE_SEARCH.md`: before touching 「ルート沿いで探す」 (search along the walking route, 経由する, follow-mode strip).
+- `docs/HILLS.md`: before touching slopes, route choice, detours, the Valhalla candidate or the 「この坂を迂回」 card.
+- `docs/BRISK_WALK.md`: before touching 快走 (interval / time challenge) or its history screen.
+- `docs/API_KEYS.md`: before changing the key setup screen, the key guide, or the key restrictions it describes.

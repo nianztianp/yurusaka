@@ -13,6 +13,7 @@
 1. Issue で相談してから大きな変更を始めてください。
 2. `main` から branch を作り、小さくまとまった PR にしてください。
 3. `./gradlew testDebugUnitTest assembleDebug` が通ること（CI でも動きます）。
+   コードの地図は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（構成・保存のルール）、[docs/UI.md](docs/UI.md)（画面・戻る操作）、[docs/ROUTE_SEARCH.md](docs/ROUTE_SEARCH.md)（ルート沿いで探す）にあります。
 4. 守ること（[CLAUDE.md](CLAUDE.md) にもあります）:
    - 画面の文字は日本語で、`app/src/main/res/values/strings.xml` にだけ書く（`ResourcesPolicyTest` が確認します）。
    - **Google の場所は場所 ID だけを保存する**（`core/places/PlaceStorage`）。ルートの結果や名前・住所・座標を DB やファイルに書かない。
@@ -23,7 +24,7 @@
 
 ## Pull requests (English)
 
-Open an issue before large changes, keep PRs small, make `./gradlew testDebugUnitTest assembleDebug` pass, keep UI text
+Start with `docs/ARCHITECTURE.md`, `docs/UI.md` and `docs/ROUTE_SEARCH.md` (the code map). Open an issue before large changes, keep PRs small, make `./gradlew testDebugUnitTest assembleDebug` pass, keep UI text
 Japanese in `strings.xml`, store Google places as place IDs only (`PlaceStorage`), add no transit routing, add a Room
 migration for schema changes, and never commit keys or keystores.
 

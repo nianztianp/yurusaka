@@ -86,7 +86,7 @@ terms). See the [privacy policy](PRIVACY.md) and [terms](TERMS.md) (Japanese, wi
 
 ## Contributing
 
-Issues and pull requests are welcome, in Japanese or English. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report
+Issues and pull requests are welcome, in Japanese or English. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. The code map is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI.md](docs/UI.md) and [docs/ROUTE_SEARCH.md](docs/ROUTE_SEARCH.md). Report
 security problems privately as described in [SECURITY.md](SECURITY.md).
 
 This is a hobby project maintained in spare time; replies may take a while.
