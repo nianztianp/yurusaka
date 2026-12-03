@@ -1,3 +1,5 @@
+<img src="docs/icon/icon-512.png" width="96">
+
 [English](README.en.md) | **日本語**
 
 # ゆる坂マップ (Yurusaka)

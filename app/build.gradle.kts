@@ -56,7 +56,7 @@ android {
         minSdk = 33
         targetSdk = 36
         // Shipping a version = bump versionName (x.y.z) and merge to main; versionCode is derived from it.
-        versionName = "0.1.0"
+        versionName = "0.1.1"
         versionCode = versionName!!.split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it.getOrElse(2) { 0 } }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
