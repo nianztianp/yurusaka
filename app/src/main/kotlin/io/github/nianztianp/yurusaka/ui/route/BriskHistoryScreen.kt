@@ -25,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -53,8 +54,11 @@ import io.github.nianztianp.yurusaka.core.route.walk.BriskHistory
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskRecord
 import io.github.nianztianp.yurusaka.core.route.walk.BriskSummary
+import io.github.nianztianp.yurusaka.core.route.walk.BriskWeek
+import io.github.nianztianp.yurusaka.core.route.walk.BriskWeeklyGoal
+import java.time.ZoneId
 
-/** 「快走の記録」: this week / month totals, then the sessions grouped by date. A full screen (settings and the result card open it). */
+/** 「快走の記録」: the weekly 速歩 goal, this week / month totals, then the sessions grouped by date. A full screen (settings and the result card open it). */
 @Composable
 fun BriskHistoryScreen(onBack: () -> Unit, viewModel: BriskHistoryViewModel = hiltViewModel()) {
     val records by viewModel.records.collectAsStateWithLifecycle()
@@ -67,7 +71,7 @@ fun BriskHistoryScreen(onBack: () -> Unit, viewModel: BriskHistoryViewModel = hi
     )
 }
 
-/** Stateless body of the screen. [records] null = still loading. */
+/** Stateless body of the screen. [records] null = still loading. [zone] decides the weeks of the 速歩 goal card. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BriskHistoryContent(
@@ -76,6 +80,7 @@ fun BriskHistoryContent(
     onBack: () -> Unit,
     onDelete: (Long) -> Unit,
     onDeleteAll: () -> Unit,
+    zone: ZoneId = ZoneId.systemDefault(),
 ) {
     var deleting by remember { mutableStateOf<BriskRecord?>(null) }
     var confirmAll by remember { mutableStateOf(false) }
@@ -114,6 +119,9 @@ fun BriskHistoryContent(
         val best = BriskHistory.bestIds(list)
         val days = BriskHistory.groupByDate(list)
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+            item(key = "goal") {
+                WeeklyGoalCard(BriskWeeklyGoal.weeks(list, nowMs, zone), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+            }
             item(key = "summary") {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -186,6 +194,60 @@ private fun SummaryCard(title: Int, summary: BriskSummary, tag: String, modifier
             StatRow(R.string.brisk_history_stat_time, BriskHistory.totalTimeLabel(summary.totalSec))
             StatRow(R.string.brisk_history_stat_distance, BriskHistory.distanceLabel(summary.totalM))
             StatRow(R.string.brisk_history_stat_sets, stringResource(R.string.brisk_sets, summary.fastSets))
+        }
+    }
+}
+
+/** 「今週の速歩 38/60分」 with a bar, the earlier weeks and the 「ややきつい」 hint. [weeks]: this week first. */
+@Composable
+private fun WeeklyGoalCard(weeks: List<BriskWeek>, modifier: Modifier = Modifier) {
+    val goal = BriskWeeklyGoal.GOAL_MIN
+    val current = weeks.first()
+    Card(modifier = modifier.fillMaxWidth().testTag("brisk_goal_card")) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.brisk_goal_this_week, current.fastMinutes, goal),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("brisk_goal_title"),
+            )
+            LinearProgressIndicator(
+                progress = { current.progress(goal) },
+                modifier = Modifier.fillMaxWidth().testTag("brisk_goal_bar"),
+                color = if (current.reached(goal)) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+            )
+            if (current.reached(goal)) {
+                Text(
+                    stringResource(R.string.brisk_goal_reached),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.testTag("brisk_goal_reached"),
+                )
+            }
+            if (weeks.size > 1) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    weeks.drop(1).forEach { week ->
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.brisk_goal_week_label, week.weekStart.monthValue, week.weekStart.dayOfMonth),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                stringResource(
+                                    if (week.reached(goal)) R.string.brisk_goal_week_minutes_reached else R.string.brisk_goal_week_minutes,
+                                    week.fastMinutes,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                stringResource(R.string.brisk_goal_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
