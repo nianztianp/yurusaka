@@ -256,6 +256,13 @@ fun SettingsContent(
                 Text(stringResource(R.string.settings_brisk_vibrate), Modifier.weight(1f))
                 Switch(checked = state.brisk.vibrate, onCheckedChange = actions.setBriskVibrate, modifier = Modifier.testTag("brisk_vibrate"))
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_brisk_voice))
+                    Text(stringResource(R.string.settings_brisk_voice_note), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = state.brisk.voice, onCheckedChange = actions.setBriskVoice, modifier = Modifier.testTag("brisk_voice"))
+            }
             Text(stringResource(R.string.settings_brisk_note), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onOpenBriskHistory, modifier = Modifier.fillMaxWidth().testTag("brisk_history_open")) {
                 Text(stringResource(R.string.settings_brisk_history))

@@ -28,7 +28,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `core/places` | `PlaceStorage` and `PlaceHydrator` (see "Google content is not stored"), home picker, my-places ordering |
 | `core/sync`, `core/export` | Last-write-wins merge and row codecs (used when importing a backup), one-file JSON export, lists CSV |
 | `core/route` | `RouteRequestHandler` (hook for route requests per tab), `TripKey`, time helpers |
-| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
+| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskVoice`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
 | `core/route/along` | 「ルート沿いで探す」 pure logic: `DetourLevel`, `DetourMath` / `DetourEstimate`, `AlongCandidates` / `AlongRanking`, `PolylineSimplifier`, `KeywordSet`, `StopOrdering` / `ViaStop`, `RouteSlicer`, `AlongStaleness` |
 | `core/update` | Version-name comparison for the updater |
 | `data/google` | Places (New) and Routes (walking) REST clients, field masks, session tokens, API-key headers, mappers, `PlaceResolver` |
@@ -42,6 +42,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `platform/links` | Yahoo!乗換案内 and Tabelog URL builders, `YahooHandoffs`, app links |
 | `platform/location`, `platform/crash` | Fused location provider, local crash log |
 | `platform/haptics` | `BriskVibrator` for 快走 |
+| `platform/voice` | `BriskSpeaker`: 快走 voice cues (TextToSpeech, ja-JP) |
 | `platform/update` | `ApkInstaller` (package installer session for the updater) |
 | `di` | Hilt modules (`AppModule`, `RouteModule`, qualifiers) |
 

@@ -26,6 +26,8 @@ data class BriskSettings(
     val slowMin: Int = DEFAULT_PHASE_MIN,
     val goalPercent: Int = DEFAULT_GOAL_PERCENT,
     val vibrate: Boolean = true,
+    /** 声で知らせる (TextToSpeech, ja-JP): off by default, independent of [vibrate] (`BriskVoice`). */
+    val voice: Boolean = false,
 ) {
     val fastSec: Int get() = clampPhaseMin(fastMin) * 60
     val slowSec: Int get() = clampPhaseMin(slowMin) * 60

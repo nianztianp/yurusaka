@@ -4,7 +4,7 @@ as an exercise: follow mode and an exercise timer start together from one button
 
 Code: `core/route/walk/BriskWalk.kt` (all pure logic, tests `BriskWalkTest`), `ui/route/BriskWalkUi.kt` (banner line, result card, mode
 choice), `ui/route/RouteViewModel.kt` (session, ticker, follow hooks), `platform/haptics/BriskVibrator.kt` (vibration + clock behind interfaces),
-settings in `RouteSettingsRepository` (DataStore keys `brisk_*`) and a 「快走」 section in 設定.
+`core/route/walk/BriskVoice.kt` + `platform/voice/BriskSpeaker.kt` (voice cues, see "Voice cues"), settings in `RouteSettingsRepository` (DataStore keys `brisk_*`) and a 「快走」 section in 設定.
 
 ## UX
 
@@ -31,6 +31,7 @@ settings in `RouteSettingsRepository` (DataStore keys `brisk_*`) and a 「快走
 | ゆっくり歩く時間 | 1–5 min, −/+ | 3 |
 | タイム挑戦の目標 | 10–50 %, −/+ in steps of 5 | 30 |
 | バイブで知らせる | on / off | on |
+| 声で知らせる | on / off | off |
 
 `BriskSettings` clamps every value (also what is read back from DataStore). The settings are read when a workout starts; changing them during
 one changes nothing.
@@ -81,6 +82,32 @@ phase change gives one cue (SLOW after the fast phase, FAST after the slow one);
 Hysteresis: after BEHIND nothing buzzes again until CAUGHT_UP (which re-arms), so hovering around −30 s is quiet. A null lead (slope, no fix)
 changes nothing. Vibration is `VibratorManager` (minSdk 33, `VIBRATE` permission is normal and needs no prompt) behind the `BriskVibrator` interface.
 
+### Voice cues (issue #6)
+
+Spoken with Android `TextToSpeech` in ja-JP (no dependency), for use with earphones. Setting 設定 → 快走 → 「声で知らせる」 (DataStore
+`brisk_voice`), **default off**: no decision was taken to speak out loud by default (a phone that suddenly talks on the street is a
+surprise), so the user opts in. Independent of バイブで知らせる: both, either or none. Read when the workout starts, like the other settings.
+
+| Vibration cue | Spoken (`res/values/strings.xml`, `brisk_voice_*`) |
+|---|---|
+| FAST at the start | 「速く歩きましょう」 |
+| FAST after n sets | 「n セット完了。速く歩きましょう」 (`2セット完了。…`) |
+| SLOW | 「ゆっくり歩きましょう」 |
+| BEHIND | 「30秒遅れています」 (`BehindAlarm.BEHIND_SEC`) |
+| CAUGHT_UP | 「目標ペースに戻りました」 |
+
+* **Same moments**: `RouteViewModel.publishBrisk` passes the same `BriskUpdate` to the vibrator and to `BriskVoice.cuesFor` (pure, `core/`, tests
+  `BriskVoiceTest`), which maps each `BriskBuzz` to one `BriskVoiceCue` (kind + number) in the same order. So the hysteresis, the long-gap rule
+  and "no cue before the first fix" apply to voice as well. No extra cues (no 3-2-1 countdown, no 「あと30秒」 before a phase change).
+* **Engine** (`platform/voice/AndroidBriskSpeaker`, behind `BriskSpeaker`, Hilt singleton, application context only): `prepare()` when a
+  workout with voice starts (init is asynchronous, no ANR; a cue that arrives during init is kept for up to 4 s and spoken when ready),
+  `shutdown()` when it finishes (arrival, 終了), is discarded (a new plain follow) and in `RouteViewModel.onCleared`. It depends on neither the
+  ViewModel nor an Activity, so the pocket-mode foreground service (issue #7) can own it as is.
+* **Fallback**: engine init failure, no engine, `LANG_MISSING_DATA` / `LANG_NOT_SUPPORTED` for Japanese, or any engine exception → silent for the
+  rest of the walk; the vibration is unaffected. Nothing is shown to the user (the setting's note says it needs Japanese voice data).
+* **Audio**: attributes `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` / `CONTENT_TYPE_SPEECH`; audio focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`
+  (music ducks) requested before an utterance and abandoned when the engine reports it done, failed or stopped (queued cues share one focus).
+
 ### Re-routes
 
 `restartFollow` -> `BriskSession.reroute(now, plan of the new route)`: the new route starts at the live position, so its own `D'` and length are the
@@ -109,6 +136,7 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 ## Limits and not verified
 
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.
+  Voice cues neither: the Japanese voice of common engines, ducking with music apps, the fallback on a device without Japanese data.
 * The screen is kept on but the app must stay in the foreground: with the screen off or another app on top, Android may stop location updates
   and the ticker; cues then stop. The timer itself stays right (elapsed realtime) when the app returns.
 * Slope classification comes from DEM heights (`docs/HILLS.md`); a route without a profile is all NORMAL.
@@ -119,6 +147,6 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 
 * **Pocket mode**: a foreground service with a notification so cues and the timer keep working with the screen off (needs
   `FOREGROUND_SERVICE_LOCATION`, a notification, moving the session out of the ViewModel).
-* **Voice cues** (TextToSpeech 「速く」「ゆっくり」「あと30秒遅れ」), for use with earphones.
+* **Voice cues**: built (see "Voice cues"). Options left: a 3-2-1 countdown before a phase change, 「あと30秒」 in a phase.
 * **History on other devices**: the history is local only; it is not part of the backup file either. Add it there if users want to move it between devices.
 * Warm-up / cool-down slow phase, a total workout length (e.g. stop after 5 sets), a pace in the 速く phase from GPS speed.

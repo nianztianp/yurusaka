@@ -68,7 +68,7 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
     private val client = OkHttpClient()
     private val location = LocationProvider(context)
     private val places = PlacesRepository(PlacesApi(client, json))
-    private val routePrefs = RouteSettingsRepository(store)
+    val routePrefs = RouteSettingsRepository(store)
 
     /**
      * DataStore 1.1.7 can lose a write that lands while a collector is still subscribing (the collector then keeps the old value
@@ -95,9 +95,10 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
     fun tabsViewModel() = track(TabsViewModel(context.applicationContext, places, keys, location, TabRepository(db.tabDao(), hydrator), userData, controller, mapRequests))
     fun mapViewModel() = track(MapViewModel(settings, location))
     val vibrator = FakeBriskVibrator()
+    val speaker = FakeBriskSpeaker()
     var clockMs = 0L
     private val clock = io.github.nianztianp.yurusaka.platform.haptics.ElapsedClock { clockMs }
-    fun routeViewModel() = track(RouteViewModel(controller, along, places, location, vibrator, clock, io.github.nianztianp.yurusaka.data.local.BriskRecordRepository(db.briskRecordDao(), hydrator), userData))
+    fun routeViewModel() = track(RouteViewModel(controller, along, places, location, vibrator, clock, io.github.nianztianp.yurusaka.data.local.BriskRecordRepository(db.briskRecordDao(), hydrator), userData, speaker))
 
     /**
      * Stops every collector, THEN closes the database. A Room query still running when the pool closes would throw "connection pool has
@@ -128,4 +129,15 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
 class FakeBriskVibrator : io.github.nianztianp.yurusaka.platform.haptics.BriskVibrator {
     val buzzes = mutableListOf<io.github.nianztianp.yurusaka.core.route.walk.BriskBuzz>()
     override fun vibrate(buzz: io.github.nianztianp.yurusaka.core.route.walk.BriskBuzz) { buzzes += buzz }
+}
+
+/** Records the spoken cues and the engine lifetime instead of talking. */
+class FakeBriskSpeaker : io.github.nianztianp.yurusaka.platform.voice.BriskSpeaker {
+    val cues = mutableListOf<io.github.nianztianp.yurusaka.core.route.walk.BriskVoiceCue>()
+    var prepared = false
+    var prepares = 0
+    var shutdowns = 0
+    override fun prepare() { prepared = true; prepares++ }
+    override fun speak(cue: io.github.nianztianp.yurusaka.core.route.walk.BriskVoiceCue) { if (prepared) cues += cue }
+    override fun shutdown() { prepared = false; shutdowns++ }
 }

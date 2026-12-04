@@ -40,6 +40,8 @@ import io.github.nianztianp.yurusaka.platform.haptics.AndroidBriskVibrator
 import io.github.nianztianp.yurusaka.platform.haptics.BriskVibrator
 import io.github.nianztianp.yurusaka.platform.haptics.ElapsedClock
 import io.github.nianztianp.yurusaka.platform.haptics.SystemElapsedClock
+import io.github.nianztianp.yurusaka.platform.voice.AndroidBriskSpeaker
+import io.github.nianztianp.yurusaka.platform.voice.BriskSpeaker
 import io.github.nianztianp.yurusaka.platform.update.AndroidApkInstaller
 import io.github.nianztianp.yurusaka.platform.update.ApkInstaller
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -129,6 +131,10 @@ object AppModule {
     @Provides
     @Singleton
     fun briskVibrator(vibrator: AndroidBriskVibrator): BriskVibrator = vibrator
+
+    @Provides
+    @Singleton
+    fun briskSpeaker(speaker: AndroidBriskSpeaker): BriskSpeaker = speaker
 
     @Provides
     @Singleton
