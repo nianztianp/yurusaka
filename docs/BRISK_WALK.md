@@ -97,7 +97,7 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 * **Code**: pure aggregation in `core/route/walk/BriskHistory.kt` (tests `BriskHistoryTest`: this week Mon–Sun and this month in JST, grouping by
   date, best per route pair, date / distance labels); `data/local/BriskRecords.kt` (entity, DAO, `BriskRecordRepository`);
   `ui/route/BriskHistoryScreen.kt` + `BriskHistoryViewModel`.
-* **Screen 「快走の記録」** (`Destinations.BRISK_HISTORY`): from 設定 → 快走 → 「記録を見る」 and from the result card (「記録」). Summary cards 今週 / 今月
+* **Screen 「快走の記録」** (`Destinations.BRISK_HISTORY`): from 設定 → 快走 → 「記録を見る」 and from the result card (「記録」). The weekly 速歩 goal card (see "Weekly goal"), then summary cards 今週 / 今月
   (回数, 合計時間, 合計距離, 速歩セット), then the list newest first under date headers: 「インターバル · 24:30」 / 「タイム挑戦 · 6:48 / 目標 7:00」,
   a detail line 「16:30 · 1.9 km · 速歩 4セット」 or 「… · 🎉 達成」 (「未達成」, 「途中で終了」), and 「自宅 → まいばすけっと」 when names exist.
   Long-press (or swipe left) → confirm → 削除; overflow 「すべて削除」 with confirm.
@@ -105,6 +105,24 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 * **自己ベスト**: only a タイム挑戦 that reached the goal (not 終了 early) on a route with both names counts; the fastest per (from, to) pair carries the
   badge. The result card shows 「自己ベスト更新！」 when the new time is strictly faster than the earlier best of the same pair (the first
   walk of a pair is not an update). The card updates a moment after the save.
+
+## Weekly goal (issue #5)
+
+* 能勢式 interval walking aims at 速歩 of 60 min or more per week (about 15 min a day on 4 days or more). 「快走の記録」 shows it as the
+  first card, above 今週 / 今月: 「今週の速歩 38/60分」, a bar (filled at 60), 「🎉 今週の目標を達成」 once reached, the three earlier weeks
+  (「11/17〜 62分 ✓」) and a hint that 速歩 should feel 「ややきつい」. The goal is the constant `BriskWeeklyGoal.GOAL_MIN` (60); a setting may
+  come later.
+* **Code**: pure `core/route/walk/BriskWeeklyGoal.kt` (tests `BriskWeeklyGoalTest`), card `WeeklyGoalCard` in `BriskHistoryScreen.kt`. No
+  new column or table: it is computed from `brisk_records`.
+* **Weeks**: ISO weeks, Monday 00:00 to the next Monday, in the **device's time zone** (`ZoneId.systemDefault()`, passed in so tests fix it;
+  the older 今週 / 今月 cards still use JST, the same in Japan). A record counts in the week of its start time. Minutes are rounded down
+  from the week's total seconds.
+* **What counts as 速歩**:
+  * インターバル: the stored `fastSec` (seconds in fast phases, `IntervalSchedule.fastSecUpTo`). A walk ended early counts the fast time
+    walked up to 終了, including the unfinished fast phase; never more than the walk's duration.
+  * タイム挑戦 (decision): the **whole duration** counts, whether reached, missed or ended early. The mode has no fast / slow phases and
+    asks for a pace 10–50 % above Google's walking time for the whole route, so it is brisk walking throughout. Time on red / purple slope
+    stretches (paced freely) is included because it is not stored; the card's hint says タイム挑戦 counts in full.
 
 ## Limits and not verified
 

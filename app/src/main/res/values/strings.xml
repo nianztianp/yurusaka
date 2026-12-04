@@ -525,6 +525,13 @@
     <string name="brisk_history_confirm_title">記録を削除</string>
     <string name="brisk_history_confirm_one">この記録を削除しますか？</string>
     <string name="brisk_history_confirm_all">すべての快走の記録を削除しますか？ 元に戻せません。</string>
+    <!-- 快走の記録: weekly 速歩 goal (issue #5) -->
+    <string name="brisk_goal_this_week">今週の速歩 %1$d/%2$d分</string>
+    <string name="brisk_goal_reached">🎉 今週の目標を達成</string>
+    <string name="brisk_goal_week_label">%1$d/%2$d〜</string>
+    <string name="brisk_goal_week_minutes">%1$d分</string>
+    <string name="brisk_goal_week_minutes_reached">%1$d分 ✓</string>
+    <string name="brisk_goal_hint">速歩は「ややきつい」と感じる速さで。目安は 1 日 15 分以上・週 4 日以上、合わせて週 60 分です。タイム挑戦は歩いた時間をすべて速歩に数えます。</string>
     <string name="map_my_location_heading">進行方向を上にして表示中（タップで北を上に戻す）</string>
     <string name="settings_brisk_title">快走</string>
     <string name="settings_brisk_mode">最初に選ぶモード</string>
