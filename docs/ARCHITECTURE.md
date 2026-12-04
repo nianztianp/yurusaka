@@ -28,7 +28,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `core/places` | `PlaceStorage` and `PlaceHydrator` (see "Google content is not stored"), home picker, my-places ordering |
 | `core/sync`, `core/export` | Last-write-wins merge and row codecs (used when importing a backup), one-file JSON export, lists CSV |
 | `core/route` | `RouteRequestHandler` (hook for route requests per tab), `TripKey`, time helpers |
-| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
+| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`, the Tobler time model `SlopePace`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
 | `core/route/along` | 「ルート沿いで探す」 pure logic: `DetourLevel`, `DetourMath` / `DetourEstimate`, `AlongCandidates` / `AlongRanking`, `PolylineSimplifier`, `KeywordSet`, `StopOrdering` / `ViaStop`, `RouteSlicer`, `AlongStaleness` |
 | `core/update` | Version-name comparison for the updater |
 | `data/google` | Places (New) and Routes (walking) REST clients, field masks, session tokens, API-key headers, mappers, `PlaceResolver` |

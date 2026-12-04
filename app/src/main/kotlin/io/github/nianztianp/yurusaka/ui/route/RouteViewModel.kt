@@ -175,7 +175,7 @@ class RouteViewModel @Inject constructor(
             if (span.toM <= p.alongM) return
             route = f.route
             searchedAt = 0
-            val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, f.route.durationMin, f.route.durationSec)
+            val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, f.route.durationMin, f.route.durationSec, walk.slope)
             val otherRed = HillDetour.redSpans(walk.slope).filter { it !== span && it.toM > p.alongM }.sumOf { it.lengthM }
             spec = DetourSpec(
                 from = f.position ?: p.snapped, to = walk.to.coord,
@@ -303,7 +303,7 @@ class RouteViewModel @Inject constructor(
         val p = f.progress ?: return
         val walk = f.route.legs.filterIsInstance<Leg.Walk>().firstOrNull() ?: return
         val remaining = RouteSlicer.remaining(walk.polyline, p.snapped, p.segment)
-        val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, f.route.durationMin, f.route.durationSec)
+        val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, f.route.durationMin, f.route.durationSec, walk.slope)
         along.searchRemaining(f.tabId, f.session, remaining, f.position ?: p.snapped, seconds.toLong(), keywords, level)
     }
 

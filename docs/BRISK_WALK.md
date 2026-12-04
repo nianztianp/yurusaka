@@ -53,13 +53,23 @@ phase change gives one cue (SLOW after the fast phase, FAST after the slow one);
 ## Time challenge: the pacing math (`TimeAttackPlan`)
 
 * Google time `D` = `Route.durationSec` (else minutes × 60); goal `g` = percent / 100; headline target `T = D × (1 − g)`.
-* The route is cut at the `SlopeProfile` span borders into pieces, each classified:
-  * **FREE**: `STEEP_UP` (red) and `STEEP_DOWN` (purple). No target. Time spent there is cut out of the judgement.
-  * **SOFT**: `UP` (orange, not red). Target pace = normal target pace × (1 + g / 2): "pace slowed by half the goal".
-  * **NORMAL**: everything else.
-* FREE metres get the plain Google pace `D / L` as a nominal allowance only so that the headline `T` stays `D × (1 − g)`. The normal pace `a`
-  solves `a·N + a·(1 + g/2)·S + (D/L)·F = T` (N, S, F = normal / soft / free metres). If that gives `a <= 0.3 × D/L` (a route that is almost all
-  slope) it falls back to `D/L × (1 − g)`. `countedSecAt(x)` = target seconds of the NORMAL and SOFT metres up to `x`; FREE metres add 0.
+* The route is cut at the `SlopeProfile` span borders (and, since issue #4, at its 10 m sample borders) into pieces, each classified:
+  * **FREE**: `STEEP_UP` (red) and `STEEP_DOWN` (purple). No target. Time spent there is cut out of the judgement. Kept with the
+    Tobler model: brisk walking up a red hill at a target pace is not something to push, and the banner's 「坂なので自分のペースで」 stays.
+  * **SOFT**: `UP` (orange, not red); **NORMAL**: everything else. With height samples both are paced the same way (below); the class
+    only matters for the fallback.
+* **Continuous pacing (issue #4, `TimeAttackPlan.continuous`)**: each counted piece gets weight `w = f(s)`, Tobler's time factor of the
+  grade of its 10 m sample (`docs/HILLS.md`, "Tobler time model"): about ×1.15 at +4 %, ×1.23 at +6 %, ×1.32 at +8 %, ×0.84 at −5 %
+  (a gentle descent asks for a quicker pace), ×1 on the flat and at −10 %. The Google time `D` is spread over the route by the same
+  weights, so FREE metres get their Tobler share of `D` as the nominal allowance `A = D × W_free / W_all` (W = Σ length × w). The flat
+  pace `a` solves `a × W_counted + A = T`; the target of a piece is `a × w × length`. If `a <= 0.3 × D / W_all` (a route that is
+  almost all slope) it falls back to `D / W_all × (1 − g)`. `normalSecPerM` is `a`.
+* **Fallback** (a profile without samples, e.g. built in older tests; real profiles always have them): the old binary classes, SOFT
+  target pace = normal × (1 + g / 2) ("pace slowed by half the goal"), NORMAL × 1, FREE allowance at the plain Google pace `D / L`, and
+  `a` solving `a·N + a·(1 + g/2)·S + (D/L)·F = T` (N, S, F = normal / soft / free metres). `BriskWalkTest` covers this path unchanged;
+  `TimeAttackToblerTest` covers the continuous one. Compared with the old SOFT rule (×1.15 at the default 30 % goal for any orange
+  metre), a 4 % slope gets the same relief and an 8 % one about twice as much; gentle descents now ask for more speed.
+* `countedSecAt(x)` = target seconds of the counted (non-FREE) metres up to `x`; FREE metres add 0.
 * The lead (positive = ahead) at distance `x`: `carry + countedSecAt(x) − (elapsed − timeOnFreeStretches − planStart)`.
   Time on FREE stretches is measured by `BriskSession.advance`: each interval since the last call is added when the last known position was on a
   FREE piece. Fixes come about every second, so the error is small; with a long gap the whole gap counts as slope.
@@ -129,7 +139,8 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.
 * The screen is kept on but the app must stay in the foreground: with the screen off or another app on top, Android may stop location updates
   and the ticker; cues then stop. The timer itself stays right (elapsed realtime) when the app returns.
-* Slope classification comes from DEM heights (`docs/HILLS.md`); a route without a profile is all NORMAL.
+* Slope classification and the Tobler pacing come from DEM heights (`docs/HILLS.md`); a route without a profile is all NORMAL (flat pace).
+  Tobler is a hiking average, not tuned for brisk city walking; the relief on climbs needs checking on the device.
 * GPS jitter near the end can end the walk early (`arrived` is the existing 15 m rule); 終了 before then gives no verdict.
 * A brisk walk is an exercise aid, not medical advice; the 3 / 3 minute default is the usual 能勢式 rhythm without the warm-up.
 
