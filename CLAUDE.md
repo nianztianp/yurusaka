@@ -58,3 +58,8 @@ a branch and a pull request; CI (`ci.yml`) must pass.
 - `docs/HILLS.md`: before touching slopes, route choice, detours, the Valhalla candidate or the 「この坂を迂回」 card.
 - `docs/BRISK_WALK.md`: before touching 快走 (interval / time challenge) or its history screen.
 - `docs/API_KEYS.md`: before changing the key setup screen, the key guide, or the key restrictions it describes.
+
+## Picking the next task
+
+Open GitHub issues are the backlog. Roadmap issue #24 gives the order: take the first unchecked item without the
+`needs-decision` label, one issue per PR with `Closes #N` in the PR description, then tick it in the roadmap checklist.
