@@ -18,7 +18,7 @@ settings in `RouteSettingsRepository` (DataStore keys `brisk_*`) and a 「快走
     on a red / purple stretch 「坂なので自分のペースで」 replaces the lead; before the first fix only 「⏱ · 目標」.
 * Result card (`BriskResultCard`, bottom slot of `MapScreen`, first branch of the `when`; × and Back close it): タイム挑戦 「6:48 で到着 · 目標 7:00 · 平均 118 m/分 · 🎉 達成」 or 「… · あと 12秒」; ended early (終了 before
   arrival) 「3:20 で終了 · 目標 7:00 · 平均 90 m/分」 with no verdict; インターバル 「速歩 4セット · 合計 24:30 · 平均 95 m/分」.
-  It appears on arrival (follow's `arrived`, within 15 m of the end) or when follow ends in any way (終了, tab change). Since 0.4.5 the session is saved in the history (see "History").
+  It appears on arrival (see "Arrival" below) or when follow ends in any way (終了, tab change). Since 0.4.5 the session is saved in the history (see "History").
 * The screen stays on because `MapScreen` already sets `keepScreenOn` for the whole of follow mode and a workout cannot outlive follow. No
   background service.
 
@@ -41,8 +41,45 @@ one changes nothing.
   tests). Wall-clock changes cannot disturb it. The session, the 1 s ticker and the result live in the ViewModel (`brisk`, `briskResult`
   flows), so they survive recomposition and rotation. Memory only; process death ends the workout.
 * The ticker publishes a `BriskUi` snapshot every second and on every location fix; cues fire from the same call, so there is one source.
-* The timer stops with follow: arrival -> result, `stopFollow` -> result with `arrived = false`, a new plain `startFollow` drops session and result.
+* The timer stops with follow: arrival -> result, `stopFollow` -> result with `arrived = false` (unless near the goal, see "Arrival"), a new
+  plain `startFollow` drops session and result.
+* **No-fix pause**: once the first fix came, `BriskSession.NO_FIX_PAUSE_MS` (3 min) without a fix pauses the timer: elapsed, the interval
+  schedule and the lead stand still, and the banner line is 「⏱ 8:12 · 位置が取れていません（一時停止中）」 (`BriskUi.paused`). The next fix resumes
+  it; the time from 3 min after the last fix to the new fix never counts (it is also kept out of the slope time). Before the first fix there is no
+  pause (GPS starting, or follow without location permission: the timer simply runs). Pauses are kept as clock spans so `finish` can take
+  elapsed time at an earlier moment.
 * Re-routes in follow mode (経由する, 経由地を指定, 「この坂を迂回」 → `restartFollow`) keep the session (see below).
+
+## Arrival (`ArrivalTracker`, tests `ArrivalTrackerTest`)
+
+Follow's `arrived` (within 15 m along the line, ≤ 40 m off it, no 経由 stop ahead) missed real arrivals: GPS error of 10–30 m in a city, a
+Google route ending on the road rather than at the entrance, a user walking indoors, a 経由 stop next to the goal never "reached", and
+location updates stopping with the screen off, so the 快走 timer kept running after arrival. `ArrivalTracker` (pure, one per 快走, created in
+`startBrisk`) is fed every fix (`onFix(position, route end, FollowState, now)`) and 終了 (`onStop(now)`); it only ends the **快走**. The follow
+banner keeps the old rule.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `AT_GOAL_M` | 30 m | straight-line distance to the route's last point that is arrival, whatever the snap offset |
+| `NEAR_M` | 50 m | the first fix this close is `firstNear`; it also starts the linger clock |
+| `NEAR_KEEP_M` | 70 m | the linger clock survives jitter up to here; beyond, it restarts at the next fix within 50 m |
+| `LEFT_M` | 100 m | further away: `firstNear` is forgotten (the user left) |
+| `LINGER_MS` | 30 s | near this long without reaching 30 m is arrival |
+| `STOP_NEAR_M` | 100 m | 終了 with the last fix this close is arrival |
+| `ROUTE_LEFT_M` | 150 m | on the line (offset ≤ 40 m) with more than this still to walk: never near (a route passing the goal across a river first) |
+| `STOP_AT_GOAL_M` | 40 m | a pending 経由 stop this close to the goal, or to a user within 30 m of the goal, does not block arrival |
+
+Rules, checked on every fix in this order:
+
+1. **At the goal**: follow's `arrived`, or within 30 m in a straight line with no blocking 経由 stop -> arrival. Time counts up to this fix if
+   `firstNear` was at most 30 s earlier (one walk-in), else up to `firstNear` (simple rule, no interpolation).
+2. **Lingering**: near (≤ 50 m, kept up to 70 m) for 30 s without rule 1, no blocking stop -> arrival, time up to `firstNear`.
+3. **終了** (`stopFollow`, also a tab change): last fix within 100 m (and not on a far stretch of the line, `ROUTE_LEFT_M`) -> arrival, time up
+   to `firstNear` if there was one, else now. A pending stop does not matter here: the user chose to stop at the goal.
+
+An arrival finishes with `BriskSession.finish(now, arrived = true, atMs, endAlongM = route total)`: elapsed, the interval sets and the タイム挑戦
+lead are all taken at `atMs` (clamped to the last re-route and now), the distance is the route total. A re-route whose end moved more than 30 m
+starts the tracker afresh. The whole thing is pure so that the planned foreground service can own it.
 
 ## Interval mode
 
@@ -110,9 +147,12 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.
 * The screen is kept on but the app must stay in the foreground: with the screen off or another app on top, Android may stop location updates
-  and the ticker; cues then stop. The timer itself stays right (elapsed realtime) when the app returns.
+  and the ticker; cues then stop. After 3 min without a fix the timer pauses (see "Clock and lifetime") and resumes with the next fix.
 * Slope classification comes from DEM heights (`docs/HILLS.md`); a route without a profile is all NORMAL.
-* GPS jitter near the end can end the walk early (`arrived` is the existing 15 m rule); 終了 before then gives no verdict.
+* Arrival near the goal (`ArrivalTracker`) is tuned from the owner's report, not from logged walks: 30 m / 50 m / 30 s may still end a walk
+  early beside the goal or late in a deep building. 終了 further than 100 m from the goal gives no verdict.
+* The no-fix pause excludes the time the app was in the background (location stopped): a walk finished in a pocket counts only the walked part
+  before the pause and after the next fix.
 * A brisk walk is an exercise aid, not medical advice; the 3 / 3 minute default is the usual 能勢式 rhythm without the warm-up.
 
 ## Next options (not built)

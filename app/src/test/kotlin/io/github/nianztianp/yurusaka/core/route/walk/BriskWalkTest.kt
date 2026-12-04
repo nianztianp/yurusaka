@@ -358,8 +358,10 @@ class BriskWalkTest {
         s.onProgress(150 * ms, 400)
         s.update(150 * ms)
         s.onProgress(151 * ms, 450)
+        s.onProgress(251 * ms, 475) // a fix at least every 3 min, else the timer pauses
         s.onProgress(351 * ms, 500) // 200 s crawling up
         s.onProgress(352 * ms, 501)
+        s.onProgress(452 * ms, 750)
         s.onProgress(560 * ms, 1000)
         val r = s.finish(560 * ms, arrived = true)
         // Raw 560 s is more than the headline 420 s, but 200 s on the slope do not count: adjusted 359 s <= 360 s.

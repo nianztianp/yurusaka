@@ -240,7 +240,8 @@ pure logic in `core/route/along/`, design in `ROUTE_SEARCH.md`.
   Time bubbles 「13分 ↑4 m」 (`WalkTimeBubbles`) mark each walk option where it parts. Details: `HILLS.md`.
 * 快走 (`BRISK_WALK.md`): the walking card has 「🏃 快走」 (`brisk_open`) after 道案内を開始. It opens `BriskModeDialog` (two
   rows, last mode preselected, 開始 / キャンセル) and 開始 calls `RouteViewModel.startBrisk` (follow + timer). While it runs
-  the banner has one extra line (`BriskLine`). The result card (`BriskResultCard`) is the first branch of the bottom `when`
+  the banner has one extra line (`BriskLine`; 「⏱ 8:12 · 位置が取れていません（一時停止中）」 while the timer is paused for lack of
+  fixes). The 快走 ends at the goal by its own rules (`ArrivalTracker`, BRISK_WALK.md "Arrival"); the banner's own arrival is unchanged. The result card (`BriskResultCard`) is the first branch of the bottom `when`
   (above the detour card, so it replaces the route sheet / strip); × and Back close it, and Back closes it before anything
   else (after the keyboard). Follow ending by any route (終了, arrival, tab change) shows it; a plain 道案内を開始 never does.
 * While a route is open (`request != null`) the search box and pinned chips are hidden; `GoogleMap.contentPadding` = panel

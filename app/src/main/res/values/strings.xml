@@ -488,6 +488,7 @@
     <string name="brisk_ahead">+%1$s 先行</string>
     <string name="brisk_behind">−%1$s 遅れ</string>
     <string name="brisk_slope">坂なので自分のペースで</string>
+    <string name="brisk_paused_no_fix">位置が取れていません（一時停止中）</string>
     <string name="brisk_sec">%1$d秒</string>
     <string name="brisk_min_sec">%1$d分%2$d秒</string>
     <string name="brisk_result_arrived">%1$s で到着</string>
