@@ -541,6 +541,14 @@
     <string name="settings_brisk_goal_value">%1$d%%</string>
     <string name="settings_brisk_vibrate">バイブで知らせる</string>
     <string name="settings_brisk_note">急な坂（赤・紫）は目標に入れず、橙の坂はゆるめの目標です</string>
+    <!-- 快走: voice cues (issue #6, docs/BRISK_WALK.md "Voice cues"); the spoken texts are read by TextToSpeech (ja-JP). -->
+    <string name="settings_brisk_voice">声で知らせる</string>
+    <string name="settings_brisk_voice_note">イヤホン向け。日本語の音声データがない端末では話しません（バイブはそのまま）</string>
+    <string name="brisk_voice_fast">速く歩きましょう</string>
+    <string name="brisk_voice_fast_after_sets">%1$dセット完了。速く歩きましょう</string>
+    <string name="brisk_voice_slow">ゆっくり歩きましょう</string>
+    <string name="brisk_voice_behind">%1$d秒遅れています</string>
+    <string name="brisk_voice_caught_up">目標ペースに戻りました</string>
 
     <!-- 電車・バスで行く (transit handoff; this app has no transit routing) -->
     <string name="transit_title">電車・バスで行く</string>

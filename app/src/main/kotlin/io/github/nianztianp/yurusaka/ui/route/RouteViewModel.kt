@@ -26,6 +26,7 @@ import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskResult
 import io.github.nianztianp.yurusaka.core.route.walk.BriskSession
 import io.github.nianztianp.yurusaka.core.route.walk.BriskUi
+import io.github.nianztianp.yurusaka.core.route.walk.BriskVoice
 import io.github.nianztianp.yurusaka.core.route.walk.RouteGeometry
 import io.github.nianztianp.yurusaka.core.route.walk.TimeAttackPlan
 import io.github.nianztianp.yurusaka.core.route.walk.toRecord
@@ -36,6 +37,7 @@ import kotlinx.coroutines.withContext
 import io.github.nianztianp.yurusaka.core.route.walk.walkLeg
 import io.github.nianztianp.yurusaka.platform.haptics.BriskVibrator
 import io.github.nianztianp.yurusaka.platform.haptics.ElapsedClock
+import io.github.nianztianp.yurusaka.platform.voice.BriskSpeaker
 import kotlinx.coroutines.delay
 import io.github.nianztianp.yurusaka.core.route.walk.HillDetour
 import io.github.nianztianp.yurusaka.core.route.walk.steepMeters
@@ -88,6 +90,7 @@ class RouteViewModel @Inject constructor(
     private val clock: ElapsedClock,
     private val briskRecords: BriskRecordRepository,
     private val userData: io.github.nianztianp.yurusaka.data.local.UserDataRepository,
+    private val speaker: BriskSpeaker,
 ) : ViewModel() {
 
     val states: StateFlow<Map<String, TabRouteState>> = controller.states
@@ -362,6 +365,8 @@ class RouteViewModel @Inject constructor(
         _briskResult.value = null
         val plan = if (mode == BriskMode.TIME_ATTACK) briskPlan(route, RouteGeometry(walk.polyline).totalM.toInt(), settings.goal) else null
         briskSession = BriskSession(mode, settings, clock.nowMs(), plan)
+        // Voice cues: the engine starts now (asynchronously) so that the first cue can be spoken; released when the walk ends.
+        if (settings.voice) speaker.prepare()
         // For the history: wall-clock start and the names of the route ends. 現在地 and pins have no name here; their coordinates
         // (the route line's ends) are named from my places / favourites / history when the record is saved.
         val request = controller.states.value[tabId]?.request
@@ -388,11 +393,14 @@ class RouteViewModel @Inject constructor(
         val update = session.update(clock.nowMs())
         _brisk.value = update.ui
         if (session.settings.vibrate) update.buzzes.forEach(vibrator::vibrate)
+        // Spoken at exactly the vibration moments (independent of the vibration setting); silent without a Japanese voice.
+        if (session.settings.voice) BriskVoice.cuesFor(update).forEach(speaker::speak)
     }
 
     private fun discardBrisk() {
         briskJob?.cancel()
         briskJob = null
+        speaker.shutdown()
         briskSession = null
         _brisk.value = null
         _briskResult.value = null
@@ -403,6 +411,7 @@ class RouteViewModel @Inject constructor(
         val session = briskSession ?: return
         briskJob?.cancel()
         briskJob = null
+        speaker.shutdown()
         val result = session.finish(clock.nowMs(), arrived)
         _briskResult.value = result
         briskSession = null
@@ -466,6 +475,7 @@ class RouteViewModel @Inject constructor(
     override fun onCleared() {
         followJob?.cancel()
         briskJob?.cancel()
+        speaker.shutdown()
     }
 
     private companion object {
