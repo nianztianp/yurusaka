@@ -222,8 +222,9 @@ pure logic in `core/route/along/`, design in `ROUTE_SEARCH.md`.
   skipped during follow. Searches and opened places (`cameraCommands`) are user actions and still move it.
 * Banner (`FollowBanner.kt`): maneuver icon (Routes `maneuver`), instruction in `titleLarge`, at most 2 lines, shortened by
   `core/route/walk/WalkInstructionText` (drops 「…の表示」 signage and （交差点）, splits 「目的地は…」 into a small line shown within
-  100 m), then one small line 「N m先 · 残り N m · 約N分（H:mm着）」. The ETA is `WalkEta`: remaining metres at the Google
-  route's own pace (fallback 80 m/min), minutes rounded up, 「1分未満」 under 60 s, clock in JST; refreshed on each fix and
+  100 m), then one small line 「N m先 · 残り N m · 約N分（H:mm着）」. The ETA is `WalkEta`: the Google route's own time spread
+  along the line by Tobler's function (a hill ahead takes longer than its metres; `docs/HILLS.md`, "Tobler time model"; without
+  a profile remaining metres at the route's own pace, fallback 80 m/min), minutes rounded up, 「1分未満」 under 60 s, clock in JST; refreshed on each fix and
   every 30 s. 終了 stays, with the 「ルート沿いで探す」 icon button before it and the next-stop line.
 * Hints under the banner: 「▲ …先から急な上り坂」 / 「▲ 上り坂」 within `Slope.ANNOUNCE_AHEAD_M` (150 m), a small purple line for
   steep downhill within 100 m, the off-route warning, and 「© OpenStreetMap contributors · 経路」 on a Valhalla route.

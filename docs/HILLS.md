@@ -14,7 +14,8 @@ This is the design log of the feature (versions refer to the app it was first bu
 * **Profile** (`core/route/walk/Slope.kt`): the line is sampled every 10 m, heights smoothed (±20 m), grades over 30 m.
   Uphill only (direction of travel): 上り ≥ 4 % (orange), 急な上り ≥ 8 % (red), stretches ≥ 20 m, gaps < 15 m merged.
   `ascentM` = total climb.
-* **Choice** (`WalkChoice.kt`): effort = minutes + climb / 4 m (4 m of climb ≈ one more minute). The route with the least
+* **Choice** (`WalkChoice.kt`): effort = minutes + climb / 4 m (4 m of climb ≈ one more minute; since issue #4 the Tobler
+  effort below, this rule is the fallback). The route with the least
   effort is shown first if it is at most +8 min and +35 % (always +1 min allowed) and saves ≥ 1 min of effort; otherwise
   Google's default stays. Without heights (offline) Google's order stays and nothing is coloured.
 * **Finding better routes** (`WalkPlanner.kt`): every walking request now asks Google for alternatives
@@ -189,6 +190,59 @@ one stretch. Orange and purple stretches are not tappable; a tap anywhere else r
   route from here, the camera is not moved. Memory only; the only thing persisted is the two settings.
 * Not verified on a device: the tap target, how Google routes through the via points on real hills, follow-mode re-routing.
 
+## Tobler time model (issue #4)
+
+The old effort `minutes + climb / 4 m` ignored descents and priced a short wall like a long ramp of the same height. Since
+issue #4 one slope-dependent pace model drives the route choice, the follow-mode ETA and タイム挑戦.
+
+* **Model** (`core/route/walk/SlopePace.kt`, pure): Tobler's hiking function `v = 6 e^(-3.5 |s + 0.05|)` km/h, `s` = rise / run,
+  behind a `PaceModel` interface (`timeFactor(s)` = time per metre relative to the flat). Checked values (tests `SlopePaceTest`):
+  −5 % → 6.00 km/h, 0 % → 5.04, +5 % → 4.23, +10 % → 3.55, −10 % → 5.04 (symmetric around −5 %), +20 % → 2.50. The often quoted
+  "6 km/h at −2.86°" is degrees (tan 2.86° = 5 %); 5 km/h is reached at +0.2 % and −10.2 %, not at −2.86 % (that gives 5.57).
+  Scaled to a flat pace with `Tobler.kmh(s, flatKmh)` (factor `flatKmh / 5.04`); the app has no pace setting, so the flat pace
+  is implied by Google's (or Valhalla's) route time. Grades are clamped to ±45 %.
+* **Samples**: `Slope.profile` now keeps the 10 m sample distances and the 30 m grade of each interval
+  (`SlopeProfile.sampleAlongM` / `sampleGrades`, memory only like the rest of the profile). `SlopeTime` integrates over them.
+* **Route choice** (`WalkChoice.effort`): `minutes × effortFactor`, where `effortFactor` (`SlopeTime.effortFactor`,
+  `WalkCandidate.effortFactor`) is the length-weighted mean of `1 + 5 × max(0, f(s) − 1)` with `f` Tobler's time factor:
+  time above the flat time counts `HILL_WEIGHT = 5` times, time saved gently downhill is not credited. Reasons: pure Tobler
+  time prices 1 m of climb at only about 1/20 min, five times less than the old rule, and its downhill speed-up would make a
+  route that climbs and drops back look as good as a flat one; this app is for people who avoid hills, so the weight keeps the
+  old strength. Calibration at 80 m/min: 2 % → 4.4 m of climb per effort minute, 5 % → 4.2 m, 8 % → 4.0 m, 15 % → 3.5 m (the
+  old rule: 4 m at any grade). Below −10 % Tobler is slower than the flat, so steep descents now cost (−15 % about a third of
+  a climb of the same height, −20 % about as much as climbing at +10 %). All thresholds around it are unchanged (+8 min,
+  +35 %, 1 min of gain, dominance, 急坂なし / 坂なし / 急坂が少ない, which go by minutes and spans and never by effort).
+  **Fallback**: a candidate without samples (`effortFactor == null`: no heights, or a profile built without samples) uses
+  `WalkChoice.legacyEffort`, the old rule with `CLIMB_M_PER_MIN = 4`.
+* **Ranking changes** (golden fixtures `app/src/test/resources/golden/walk_routes.json`, test `GoldenWalkRoutesTest`, run by
+  `tools/jvm-check` and the app's unit tests; each fixture pins the pick and the offered order under both models):
+
+  | Fixture | Old pick | Tobler pick | Why |
+  |---|---|---|---|
+  | flat fastest vs +2 min with 6 m climb | fastest | fastest | effort 12 vs 15.4 (old 15.5) |
+  | up and down 20 m at 5 % vs flat +3 min | flat | flat | 19.6 vs 18 (old 19.75); no downhill credit |
+  | station → hilltop, 58 / 35 / 42 m climb | 35 m alternative | same | 36.1 / 29.8 / 33.4 (old 34.5 / 29.75 / 32.5) |
+  | 6 m climb vs flat +1 min | Google's | Google's | gain under 1 min in both |
+  | 30 m climb vs flat +10 min | Google's | Google's | the flat one is over +8 min |
+  | **same minutes, same 25 m climb: 125 m wall at 20 % vs 625 m ramp at 4 %** | wall (a tie, Google's stays) | **ramp** | 17.5 vs 15.9: a steep metre of height costs more; the wall is then hidden as dominated |
+  | **down 36 m: 200 m at −18 % vs −6 % street +1 min** | steep one (descents ignored) | **−6 % street** | 13.4 vs 11: steep descents cost |
+
+  So the two changes are the ones the issue asked for. A climb at 2–8 % costs within about ±10 % of the old rule at 80 m/min,
+  so routes that only differ by such climbs keep their pick except near a tie; ties (equal minutes and climb) can now flip
+  towards the gentler route. The cost of a metre of climb now scales with the route's own pace (Google's minutes per metre):
+  on a route Google walks at 70 m/min a metre of height costs about 14 % more minutes than at 80 m/min.
+  The existing planner and choice tests (candidates without samples or with real profiles) are unchanged and pass.
+* **Follow ETA** (`WalkEta.remainingSeconds(..., slope)`): the route's own time is spread along the line by Tobler's time factor:
+  remaining time = route seconds × (Tobler-weighted metres ahead / Tobler-weighted metres of the whole line). The total stays the
+  route's time (so the card and the banner agree at the start); a climb still ahead leaves more time than its metres, a climb
+  behind less. Without samples: remaining metres at the route's pace, as before. The banner now also passes the exact
+  `durationSec`, like the follow-mode detour and along-route search already did.
+* **タイム挑戦**: continuous Tobler pacing instead of the SOFT class (`docs/BRISK_WALK.md`).
+* **「この坂を迂回」 climb minutes** (`HillDetour.climbMinutes`) already used Tobler; it now calls `Tobler.kmh` (same numbers).
+* **Not built**: Minetti 2002 metabolic cost (the Herzog 6th-degree fit, valid about −45..+45 %) could be a second `PaceModel`;
+  its coefficients were only read on a secondary site, so it was left out. **Not verified**: Tobler is a population average from
+  hiking data, not city pavements; `HILL_WEIGHT` and the ETA spread need checking on the device.
+
 ## Cost
 
 Per route search with a walk (≤ 8 km): 1 Routes call as before (now with alternatives) + up to 4 detour calls only when
@@ -202,4 +256,5 @@ the walk climbs ≥ 8 m and is ≤ 4 km. Personal use stays far under the free E
   candidates, plus the optional Valhalla route since 0.4.0 (public FOSSGIS server, no key; see "0.4.0"). If it disappears the app
   silently goes back to Google only. Next option if the user wants a guaranteed service: Valhalla hosted by Stadia Maps (key needed,
   free tier non-commercial 200k credits/month) with the same mapper.
-* Thresholds (4 %, 8 %, 4 m per minute, +8 min) are constants in `Slope` / `WalkChoice`; tune after use on the device.
+* Thresholds (4 %, 8 %, `HILL_WEIGHT` 5 with the 4 m per minute fallback, +8 min) are constants in `Slope` / `SlopeTime` /
+  `WalkChoice`; tune after use on the device.

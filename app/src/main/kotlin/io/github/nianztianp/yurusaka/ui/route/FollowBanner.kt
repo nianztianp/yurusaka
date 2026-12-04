@@ -93,7 +93,7 @@ fun FollowBanner(follow: FollowUi, onStop: () -> Unit, onAlongSearch: () -> Unit
                     p == null -> Text(stringResource(R.string.follow_waiting), style = MaterialTheme.typography.bodyMedium)
                     p.arrived -> Text(stringResource(R.string.follow_arrived), style = MaterialTheme.typography.titleSmall)
                     else -> {
-                        val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, follow.route.durationMin)
+                        val seconds = WalkEta.remainingSeconds(p.remainingM, p.totalM, follow.route.durationMin, follow.route.durationSec, follow.route.walkLeg()?.slope)
                         val minutes = WalkEta.minutesShown(seconds)
                         val clock = WalkEta.arrivalClock(nowMs, seconds)
                         val eta = if (minutes == 0) stringResource(R.string.follow_eta_short, clock) else stringResource(R.string.follow_eta, minutes, clock)

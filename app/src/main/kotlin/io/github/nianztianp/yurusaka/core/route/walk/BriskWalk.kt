@@ -86,29 +86,38 @@ class IntervalSchedule(val fastSec: Int, val slowSec: Int) {
     }
 }
 
-/** How demanding the target is on a stretch: [FREE] (steep up or down) has none and is left out of the judgement. */
+/**
+ * How a stretch is treated: [FREE] (steep up or down, red / purple) has no target and is left out of the judgement; [SOFT] (orange
+ * uphill) and [NORMAL] are paced (by Tobler's function when the profile has samples, see [TimeAttackPlan]).
+ */
 enum class PaceClass { NORMAL, SOFT, FREE }
 
 /**
  * タイム挑戦 pacing math. The target total is `googleSec × (1 − goal)`. Spread along the route:
- *  - [PaceClass.FREE] stretches (steep uphill = red, steep downhill = purple): no target; the plan gives them the plain Google pace as a
- *    nominal allowance only so that the headline target stays `googleSec × (1 − goal)`. Their real time is cut out of the judgement
- *    ([BriskSession] tracks it).
- *  - [PaceClass.SOFT] stretches (uphill = orange): pace slowed by half the goal against the normal target pace (`× (1 + goal / 2)`).
- *  - [PaceClass.NORMAL]: the pace that makes the three add up to the target total.
- * [counted] is the target time for the counted metres only; the allowance is not in it.
+ *  - [PaceClass.FREE] stretches (steep uphill = red, steep downhill = purple): no target; the plan gives them their share of the Google
+ *    time as a nominal allowance only so that the headline target stays `googleSec × (1 − goal)`. Their real time is cut out of the
+ *    judgement ([BriskSession] tracks it).
+ *  - Every other metre gets a target proportional to its weight: with height samples ([SlopeProfile.sampleGrades]) Tobler's time
+ *    factor of its grade ([Tobler.timeFactor]: about ×1.15 at +4 %, ×1.32 at +8 %, ×0.84 at −5 %), so the pace changes continuously
+ *    with the slope. Without samples (the fallback) the old classes: [PaceClass.SOFT] (orange) `× (1 + goal / 2)`, [PaceClass.NORMAL] × 1.
+ * The Google time is spread by the same weights (all 1 in the fallback) to price the allowance. [counted] is the target time for the
+ * counted metres only; the allowance is not in it.
  */
 class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, slope: SlopeProfile?) {
     private val starts: DoubleArray
     private val ends: DoubleArray
     private val classes: Array<PaceClass>
+    private val weights: DoubleArray // target seconds per metre = normalSecPerM × weight
     private val cum: DoubleArray // counted target seconds at the end of each piece
 
     /** The headline target in seconds: `googleSec × (1 − goal)`. */
     val targetTotalSec: Int = (googleSec * (1.0 - goal)).roundToInt()
 
-    /** Target pace of normal metres in seconds per metre. */
+    /** Target pace of flat (weight 1) metres in seconds per metre. */
     val normalSecPerM: Double
+
+    /** True when the pace follows Tobler's function (the profile has height samples). */
+    val continuous: Boolean = slope != null && slope.sampleGrades.isNotEmpty() && slope.sampleAlongM.size == slope.sampleGrades.size + 1
 
     init {
         val cuts = sortedSetOf(0.0, totalM.coerceAtLeast(0.0))
@@ -123,11 +132,13 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
                 cuts += a.coerceIn(0.0, totalM)
                 cuts += b.coerceIn(0.0, totalM)
             }
+            if (continuous) slope.sampleAlongM.forEach { if (it > 0.0 && it < totalM) cuts += it }
         }
         val points = cuts.toList()
         val st = ArrayList<Double>()
         val en = ArrayList<Double>()
         val cl = ArrayList<PaceClass>()
+        val gw = ArrayList<Double>() // weight used to spread the Google time
         for (i in 0 until points.size - 1) {
             val a = points[i]
             val b = points[i + 1]
@@ -140,25 +151,29 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
                 soft.any { mid >= it.first && mid < it.second } -> PaceClass.SOFT
                 else -> PaceClass.NORMAL
             }
+            gw += if (continuous) Tobler.timeFactor(SlopeTime.gradeAt(slope!!, mid) ?: 0.0) else 1.0
         }
         starts = st.toDoubleArray()
         ends = en.toDoubleArray()
         classes = cl.toTypedArray()
-        var n = 0.0
-        var s = 0.0
-        var f = 0.0
-        for (i in classes.indices) {
-            val len = ends[i] - starts[i]
-            when (classes[i]) {
-                PaceClass.NORMAL -> n += len
-                PaceClass.SOFT -> s += len
-                PaceClass.FREE -> f += len
+        weights = DoubleArray(classes.size) { i ->
+            when {
+                continuous -> gw[i]
+                classes[i] == PaceClass.SOFT -> 1.0 + goal / 2
+                else -> 1.0
             }
         }
-        val base = if (totalM > 0) googleSec / totalM else 0.0
+        var all = 0.0 // Google-weighted metres of the whole route
+        var freeW = 0.0 // ... of the free stretches
+        var counted = 0.0 // target-weighted metres of the counted stretches
+        for (i in classes.indices) {
+            val len = ends[i] - starts[i]
+            all += len * gw[i]
+            if (classes[i] == PaceClass.FREE) freeW += len * gw[i] else counted += len * weights[i]
+        }
+        val base = if (all > 0) googleSec / all else 0.0 // Google seconds per weighted metre
         val target = googleSec * (1.0 - goal)
-        val denom = n + s * (1.0 + goal / 2)
-        val solved = if (denom > 0) (target - base * f) / denom else 0.0
+        val solved = if (counted > 0) (target - base * freeW) / counted else 0.0
         // A route that is nearly all slope would need an impossible pace: fall back to the plain goal pace.
         normalSecPerM = if (solved > base * MIN_PACE_SHARE) solved else base * (1.0 - goal)
         cum = DoubleArray(classes.size)
@@ -169,11 +184,7 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
         }
     }
 
-    private fun counted(i: Int, lenM: Double): Double = when (classes[i]) {
-        PaceClass.NORMAL -> lenM * normalSecPerM
-        PaceClass.SOFT -> lenM * normalSecPerM * (1.0 + goal / 2)
-        PaceClass.FREE -> 0.0
-    }
+    private fun counted(i: Int, lenM: Double): Double = if (classes[i] == PaceClass.FREE) 0.0 else lenM * normalSecPerM * weights[i]
 
     /** The class of the stretch at [alongM] (the last one at or past the end). */
     fun classAt(alongM: Double): PaceClass {
@@ -193,14 +204,20 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
 
     val countedTotalSec: Double get() = if (cum.isEmpty()) 0.0 else cum.last()
 
+    /** The piece containing [alongM]: the first whose end is past it (binary search), the last one at or past the end. */
     private fun pieceAt(alongM: Double): Int {
         val x = alongM.coerceIn(0.0, totalM)
-        val i = ends.indexOfFirst { x < it }
-        return if (i < 0) classes.size - 1 else i
+        var lo = 0
+        var hi = ends.size - 1
+        while (lo < hi) {
+            val mid = (lo + hi) / 2
+            if (x < ends[mid]) hi = mid else lo = mid + 1
+        }
+        return lo
     }
 
     private companion object {
-        /** The normal pace may not drop below this share of the Google pace. */
+        /** The flat pace may not drop below this share of the Google pace. */
         const val MIN_PACE_SHARE = 0.3
     }
 }
