@@ -138,6 +138,10 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun briskForeground(foreground: io.github.nianztianp.yurusaka.service.AndroidBriskForeground): io.github.nianztianp.yurusaka.service.BriskForeground = foreground
+
+    @Provides
+    @Singleton
     fun elapsedClock(clock: SystemElapsedClock): ElapsedClock = clock
 
     /**

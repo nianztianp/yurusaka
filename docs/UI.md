@@ -242,7 +242,11 @@ pure logic in `core/route/along/`, design in `ROUTE_SEARCH.md`.
 * 快走 (`BRISK_WALK.md`): the walking card has 「🏃 快走」 (`brisk_open`) after 道案内を開始. It opens `BriskModeDialog` (two
   rows, last mode preselected, 開始 / キャンセル) and 開始 calls `RouteViewModel.startBrisk` (follow + timer). While it runs
   the banner has one extra line (`BriskLine`; 「⏱ 8:12 · 位置が取れていません（一時停止中）」 while the timer is paused for lack of
-  fixes). The 快走 ends at the goal by its own rules (`ArrivalTracker`, BRISK_WALK.md "Arrival"); the banner's own arrival is unchanged. The result card (`BriskResultCard`) is the first branch of the bottom `when`
+  fixes) with a small ⏸ / ▶ button after it (`brisk_pause`, 一時停止 / 再開; paused: 「⏱ 8:12 · 一時停止中」). Starting a 快走 with
+  location permission also asks for the notification permission (once the system allows; denial: a Toast
+  `brisk_notice_no_notification`, the walk runs anyway) and starts the pocket-mode notification (BRISK_WALK.md "Pocket mode"); if
+  Android refuses the background service, a Toast `brisk_notice_no_background`. 終了 in the notification ends follow mode too, and
+  its tap opens the app on the running walk. The 快走 ends at the goal by its own rules (`ArrivalTracker`, BRISK_WALK.md "Arrival"); the banner's own arrival is unchanged. The result card (`BriskResultCard`) is the first branch of the bottom `when`
   (above the detour card, so it replaces the route sheet / strip); × and Back close it, and Back closes it before anything
   else (after the keyboard). Follow ending by any route (終了, arrival, tab change) shows it; a plain 道案内を開始 never does.
 * While a route is open (`request != null`) the search box and pinned chips are hidden; `GoogleMap.contentPadding` = panel

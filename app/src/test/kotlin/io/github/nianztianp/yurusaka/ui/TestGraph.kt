@@ -98,7 +98,16 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
     val speaker = FakeBriskSpeaker()
     var clockMs = 0L
     private val clock = io.github.nianztianp.yurusaka.platform.haptics.ElapsedClock { clockMs }
-    fun routeViewModel() = track(RouteViewModel(controller, along, places, location, vibrator, clock, io.github.nianztianp.yurusaka.data.local.BriskRecordRepository(db.briskRecordDao(), hydrator), userData, speaker))
+    /** Records the foreground-service calls; [foregroundAllowed] = false plays a start refused by Android. */
+    val foreground = RecordingBriskForeground(io.github.nianztianp.yurusaka.service.AndroidBriskForeground(context))
+    val runner = io.github.nianztianp.yurusaka.service.BriskRunner(
+        location, vibrator, speaker, clock, io.github.nianztianp.yurusaka.data.local.BriskRecordRepository(db.briskRecordDao(), hydrator), userData, foreground,
+    ).also { r ->
+        // Robolectric has no fused location provider: tests push fixes with `runner.onFix` (or [fixes]).
+        r.fixes = { fixes }
+    }
+    val fixes = kotlinx.coroutines.flow.MutableSharedFlow<io.github.nianztianp.yurusaka.core.model.LatLng>(extraBufferCapacity = 64)
+    fun routeViewModel() = track(RouteViewModel(controller, along, places, location, runner))
 
     /**
      * Stops every collector, THEN closes the database. A Room query still running when the pool closes would throw "connection pool has
@@ -106,7 +115,7 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
      * disposed its content (see the rule order in the tests that compose a screen).
      */
     fun close() {
-        val vmJobs = viewModels.mapNotNull { it.viewModelScope.coroutineContext[Job] }
+        val vmJobs = viewModels.mapNotNull { it.viewModelScope.coroutineContext[Job] } + runner.job
         vmJobs.forEach { it.cancel() }
         val job = scope.coroutineContext[Job]!!
         job.cancel()
@@ -122,6 +131,21 @@ class TestGraph(private val context: Context, dir: File, googleKey: String = "te
 
     private companion object {
         const val PRELOAD_TRANSIT_MIN = 35
+    }
+}
+
+/** Passes the calls to the real starter (so Robolectric sees the service intents) and counts them. */
+class RecordingBriskForeground(private val real: io.github.nianztianp.yurusaka.service.BriskForeground) : io.github.nianztianp.yurusaka.service.BriskForeground {
+    var foregroundAllowed = true
+    var starts = 0
+    var stops = 0
+    override fun start(): Boolean {
+        starts++
+        return foregroundAllowed && real.start()
+    }
+    override fun stop() {
+        stops++
+        real.stop()
     }
 }
 

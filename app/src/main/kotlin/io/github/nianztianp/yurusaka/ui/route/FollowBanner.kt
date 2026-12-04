@@ -54,7 +54,7 @@ import io.github.nianztianp.yurusaka.R
  * The screen is kept on while this is shown. The camera does not follow (only the 現在地へ移動 button moves it).
  */
 @Composable
-fun FollowBanner(follow: FollowUi, onStop: () -> Unit, onAlongSearch: () -> Unit, modifier: Modifier = Modifier, onSteepTap: (() -> Unit)? = null, brisk: io.github.nianztianp.yurusaka.core.route.walk.BriskUi? = null) {
+fun FollowBanner(follow: FollowUi, onStop: () -> Unit, onAlongSearch: () -> Unit, modifier: Modifier = Modifier, onSteepTap: (() -> Unit)? = null, brisk: io.github.nianztianp.yurusaka.core.route.walk.BriskUi? = null, onBriskPause: (() -> Unit)? = null) {
     val context = LocalContext.current
     val p = follow.progress
     // The clock is re-read on every progress update and once a minute, so the arrival time stays right while standing still.
@@ -112,7 +112,7 @@ fun FollowBanner(follow: FollowUi, onStop: () -> Unit, onAlongSearch: () -> Unit
                             style = MaterialTheme.typography.labelMedium,
                         )
                         // 快走: phase countdown or lead over the target, directly under the distances (docs/BRISK_WALK.md).
-                        if (brisk != null) BriskLine(brisk)
+                        if (brisk != null) BriskLine(brisk, onPause = onBriskPause)
                         p.nextStop?.let { stop ->
                             Text(
                                 stringResource(R.string.follow_via_next, stop.name, RouteFormat.meters(context, p.distanceToStopM())),

@@ -264,6 +264,8 @@ data class BriskUi(
     val onSlope: Boolean = false,
     /** No fix for [BriskSession.NO_FIX_PAUSE_MS]: the timer stands still (「位置が取れていません（一時停止中）」). */
     val paused: Boolean = false,
+    /** 一時停止 by the user ([BriskSession.pause], banner or notification): the timer stands still until 再開. */
+    val userPaused: Boolean = false,
 )
 
 /** The result card (also the source of the saved `BriskRecord`). */
@@ -299,6 +301,10 @@ class BriskUpdate(val ui: BriskUi, val buzzes: List<BriskBuzz>)
  * No-fix pause: once a first fix came, [NO_FIX_PAUSE_MS] without a fix ([onProgress]) pauses the timer (elapsed and the lead stand
  * still, [BriskUi.paused]); the next fix resumes it and the paused time never counts. [finish] can end the session at an earlier
  * moment (`atMs`, see `ArrivalTracker`): elapsed and the lead are then taken at that moment.
+ *
+ * Manual pause ([pause] / [resume], issue #7: the notification's 一時停止 / 再開 and the banner): the same clock spans as the no-fix
+ * pause, so paused time counts neither as elapsed time, in the interval schedule nor against the lead. Fixes during a manual pause
+ * still update the position (and arrival), and [resume] restarts the no-fix clock, so a long pause never turns into a no-fix pause.
  */
 class BriskSession(
     val mode: BriskMode,
@@ -315,6 +321,8 @@ class BriskSession(
     /** Closed no-fix pauses, as clock spans. */
     private val pauses = TimeSpans()
     private var lastFixMs = startMs
+    /** Start of the running manual pause, or null. */
+    private var manualFromMs: Long? = null
     private var rerouteMs = startMs
     private var hasFix = false
     private var along = 0.0
@@ -325,7 +333,10 @@ class BriskSession(
     private var lastPhase = -1
 
     /** Where the running no-fix pause starts (none before the first fix: the GPS may be starting, or there is no permission). */
-    private fun pauseFromMs(): Long = if (hasFix) lastFixMs + NO_FIX_PAUSE_MS else Long.MAX_VALUE
+    private fun pauseFromMs(): Long = manualFromMs ?: if (hasFix) lastFixMs + NO_FIX_PAUSE_MS else Long.MAX_VALUE
+
+    /** True while paused by the user ([pause]). */
+    val userPaused: Boolean get() = manualFromMs != null
 
     private fun activeAt(t: Long): Long = t - startMs - pauses.upTo(t) - max(0L, t - pauseFromMs())
 
@@ -344,10 +355,29 @@ class BriskSession(
     fun onProgress(nowMs: Long, alongM: Int) {
         advance(nowMs)
         val pausedFrom = pauseFromMs()
-        if (lastMs > pausedFrom) pauses.add(pausedFrom, lastMs)
+        // A fix ends a no-fix pause, never a manual one.
+        if (manualFromMs == null && lastMs > pausedFrom) pauses.add(pausedFrom, lastMs)
         lastFixMs = lastMs
         hasFix = true
         along = alongM.toDouble()
+    }
+
+    /** 一時停止: the timer stands still from [nowMs] until [resume]. A running no-fix pause becomes part of it. No-op when paused. */
+    fun pause(nowMs: Long) {
+        if (manualFromMs != null) return
+        advance(nowMs)
+        val pausedFrom = pauseFromMs()
+        if (lastMs > pausedFrom) pauses.add(pausedFrom, lastMs)
+        manualFromMs = lastMs
+    }
+
+    /** 再開: the paused time is left out; the no-fix clock restarts now. No-op when not paused. */
+    fun resume(nowMs: Long) {
+        val from = manualFromMs ?: return
+        advance(nowMs)
+        pauses.add(from, lastMs)
+        manualFromMs = null
+        lastFixMs = lastMs
     }
 
     /** The lead in seconds (positive = ahead) at [atMs] ignoring the slope classification; null without a plan or fix. */
@@ -374,7 +404,8 @@ class BriskSession(
     fun update(nowMs: Long): BriskUpdate {
         advance(nowMs)
         val elapsed = (elapsedMs() / 1000).toInt()
-        val paused = lastMs > pauseFromMs()
+        val userPaused = manualFromMs != null
+        val paused = !userPaused && lastMs > pauseFromMs()
         val buzzes = ArrayList<BriskBuzz>(1)
         if (mode == BriskMode.INTERVAL) {
             val s = schedule.at(elapsed)
@@ -382,12 +413,12 @@ class BriskSession(
                 lastPhase = s.phaseIndex
                 buzzes += if (s.fast) BriskBuzz.FAST else BriskBuzz.SLOW
             }
-            return BriskUpdate(BriskUi(mode, elapsed, s.fast, s.remainingSec, s.completedSets, paused = paused), buzzes)
+            return BriskUpdate(BriskUi(mode, elapsed, s.fast, s.remainingSec, s.completedSets, paused = paused, userPaused = userPaused), buzzes)
         }
         val onSlope = hasFix && plan?.classAt(along) == PaceClass.FREE
         val ahead = if (onSlope) null else leadSec()?.roundToInt()
         alarm.update(ahead)?.let { buzzes += it }
-        return BriskUpdate(BriskUi(mode, elapsed, targetSec = targetSec, aheadSec = ahead, onSlope = onSlope, paused = paused), buzzes)
+        return BriskUpdate(BriskUi(mode, elapsed, targetSec = targetSec, aheadSec = ahead, onSlope = onSlope, paused = paused, userPaused = userPaused), buzzes)
     }
 
     /**
