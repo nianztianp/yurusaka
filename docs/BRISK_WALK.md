@@ -3,7 +3,8 @@
 as an exercise: follow mode and an exercise timer start together from one button, and the banner shows what to do now.
 
 Code: `core/route/walk/BriskWalk.kt` (all pure logic, tests `BriskWalkTest`), `ui/route/BriskWalkUi.kt` (banner line, result card, mode
-choice), `ui/route/RouteViewModel.kt` (session, ticker, follow hooks), `platform/haptics/BriskVibrator.kt` (vibration + clock behind interfaces),
+choice), `service/BriskRunner.kt` (the live walk: session, ticker, fixes, arrival, cues, saving; see "Pocket mode"), `service/BriskWalkService.kt`
++ `BriskNotifications.kt` (foreground service and notification), `ui/route/RouteViewModel.kt` (delegates, follow hooks), `platform/haptics/BriskVibrator.kt` (vibration + clock behind interfaces),
 `core/route/walk/BriskVoice.kt` + `platform/voice/BriskSpeaker.kt` (voice cues, see "Voice cues"), settings in `RouteSettingsRepository` (DataStore keys `brisk_*`) and a 「快走」 section in 設定.
 
 ## UX
@@ -19,8 +20,8 @@ choice), `ui/route/RouteViewModel.kt` (session, ticker, follow hooks), `platform
 * Result card (`BriskResultCard`, bottom slot of `MapScreen`, first branch of the `when`; × and Back close it): タイム挑戦 「6:48 で到着 · 目標 7:00 · 平均 118 m/分 · 🎉 達成」 or 「… · あと 12秒」; ended early (終了 before
   arrival) 「3:20 で終了 · 目標 7:00 · 平均 90 m/分」 with no verdict; インターバル 「速歩 4セット · 合計 24:30 · 平均 95 m/分」.
   It appears on arrival (see "Arrival" below) or when follow ends in any way (終了, tab change). Since 0.4.5 the session is saved in the history (see "History").
-* The screen stays on because `MapScreen` already sets `keepScreenOn` for the whole of follow mode and a workout cannot outlive follow. No
-  background service.
+* The screen stays on while the app is in front because `MapScreen` sets `keepScreenOn` for the whole of follow mode. With the screen
+  off or in a pocket the walk goes on in the foreground service (see "Pocket mode").
 
 ## Settings (設定 → 快走)
 
@@ -38,18 +39,56 @@ one changes nothing.
 
 ## Clock and lifetime
 
-* `BriskSession` (pure) takes the caller's monotonic time; `RouteViewModel` passes `ElapsedClock` = `SystemClock.elapsedRealtime()` (a fake in
-  tests). Wall-clock changes cannot disturb it. The session, the 1 s ticker and the result live in the ViewModel (`brisk`, `briskResult`
-  flows), so they survive recomposition and rotation. Memory only; process death ends the workout.
+* `BriskSession` (pure) takes the caller's monotonic time; `BriskRunner` passes `ElapsedClock` = `SystemClock.elapsedRealtime()` (a fake in
+  tests). Wall-clock changes cannot disturb it. The session, the 1 s ticker and the result live in the app-scoped `BriskRunner` (`brisk`,
+  `result` flows, which `RouteViewModel` re-exposes), so they survive recomposition, rotation, the screen going off and the activity being
+  destroyed. Memory only; process death ends the workout without a record (accepted: no restore from disk).
 * The ticker publishes a `BriskUi` snapshot every second and on every location fix; cues fire from the same call, so there is one source.
 * The timer stops with follow: arrival -> result, `stopFollow` -> result with `arrived = false` (unless near the goal, see "Arrival"), a new
-  plain `startFollow` drops session and result.
+  plain `startFollow` drops session and result. 終了 in the notification does the same and ends follow mode too.
+* **Manual pause** (一時停止 / 再開, notification and the banner's ⏸ button): `BriskSession.pause` / `resume`. The paused time counts nowhere
+  (elapsed, interval schedule, lead, slope time), like the no-fix pause and in the same clock spans; the banner and the notification say
+  「⏱ 8:12 · 一時停止中」. Fixes during a pause still move the position (and can end the walk at the goal); a running no-fix pause becomes
+  part of the manual one, and 再開 restarts the no-fix clock, so a long pause is never counted twice nor turns into a no-fix pause.
 * **No-fix pause**: once the first fix came, `BriskSession.NO_FIX_PAUSE_MS` (3 min) without a fix pauses the timer: elapsed, the interval
   schedule and the lead stand still, and the banner line is 「⏱ 8:12 · 位置が取れていません（一時停止中）」 (`BriskUi.paused`). The next fix resumes
   it; the time from 3 min after the last fix to the new fix never counts (it is also kept out of the slope time). Before the first fix there is no
   pause (GPS starting, or follow without location permission: the timer simply runs). Pauses are kept as clock spans so `finish` can take
   elapsed time at an earlier moment.
 * Re-routes in follow mode (経由する, 経由地を指定, 「この坂を迂回」 → `restartFollow`) keep the session (see below).
+
+## Pocket mode (issue #7)
+
+The walk keeps timing, giving cues and detecting arrival with the screen off or the phone in a pocket.
+
+* **Owner**: `service/BriskRunner` (Hilt `@Singleton`, main thread). `RouteViewModel.startBrisk` starts follow mode (banner) and then
+  `BriskRunner.start`; the runner has its own `FollowProgress` for the route and its own location subscription (`LocationProvider.updates`)
+  while a walk runs, and feeds `BriskSession` / `ArrivalTracker` from it, so arrival ends the walk even when no UI is alive. The ViewModel's
+  follow collection only drives the banner (the fused provider merges the two requests). Re-routes go through `BriskRunner.reroute`.
+  Follow mode without a 快走 never touches the runner: no service, exactly as before.
+* **Service**: `BriskWalkService`, `foregroundServiceType="location"`, started by `AndroidBriskForeground` with `startService` right
+  after the tap (the app is in front, as a location FGS requires) and promoted with `startForeground(…, LOCATION)`; stopped by the runner
+  on arrival, 終了, a new follow or a new 快走. It holds no logic: the notification, a `PARTIAL_WAKE_LOCK` (at most 4 h, released when
+  the walk ends) so that the 1 s ticker and interval cues keep their time while standing still without fixes, and the notification
+  actions. Not `startForegroundService`: with a plain start a refused promotion cannot become the "did not call startForeground" crash.
+* **Notification** (channel 「快走」, low importance, silent, ongoing, public on the lock screen): title 「快走中 · インターバル」 /
+  「快走中 · タイム挑戦」 / 「快走 · 一時停止中」, text = the banner line (「速く 2:10 · ⏱ 8:12 · 2セット」, 「⏱ 3:12 · 目標 7:00 · +15秒
+  先行」…), re-posted only when the text changes (about once a second). Actions 一時停止 / 再開 and 終了; a tap opens the app (the launcher
+  intent of the singleTop activity), where the banner shows the walk. A new `RouteViewModel` (activity recreated while the walk went on)
+  re-enters follow mode on the runner's tab and route.
+* **Permissions**: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `WAKE_LOCK` (all in the manifest). No
+  `ACCESS_BACKGROUND_LOCATION`: a location FGS started while the app is in front keeps getting fixes without it.
+  * Notification permission: asked at the start of a 快走 (`MapScreen`, only with location permission). Denied: the service runs anyway
+    (Android allows an FGS without the permission; only the notification is hidden), and a Toast says so once per screen
+    (「通知が許可されていないため、快走の通知は出ません。画面を消しても計測と合図は続きます」).
+  * No location permission: no service, the timer runs in the app only (the old behaviour; follow shows its no-permission text).
+  * Android refuses the start (`BackgroundServiceStartNotAllowedException`, `ForegroundServiceStartNotAllowedException`,
+    `SecurityException`): caught, the walk goes on in the app only and a Toast says 「画面を消すと快走が止まることがあります…」
+    (`BriskNotice.NO_BACKGROUND`).
+* **Lifetime**: the activity being destroyed does not end a walk held by the service; without the service, `RouteViewModel.onCleared` ends
+  it (saved, like 終了). Process death loses it.
+* Tests: `BriskRunnerTest` (service started with the walk and stopped at its end, never for plain follow, refusal hint, fixes with no UI
+  ending the walk at the goal, notification actions, the banner button), `BriskWalkTest` (pause accounting), `BriskWalkUiTest`.
 
 ## Arrival (`ArrivalTracker`, tests `ArrivalTrackerTest`)
 
@@ -80,7 +119,7 @@ Rules, checked on every fix in this order:
 
 An arrival finishes with `BriskSession.finish(now, arrived = true, atMs, endAlongM = route total)`: elapsed, the interval sets and the タイム挑戦
 lead are all taken at `atMs` (clamped to the last re-route and now), the distance is the route total. A re-route whose end moved more than 30 m
-starts the tracker afresh. The whole thing is pure so that the planned foreground service can own it.
+starts the tracker afresh. The tracker is pure and owned by `BriskRunner` (see "Pocket mode").
 
 ## Interval mode
 
@@ -143,13 +182,13 @@ surprise), so the user opts in. Independent of バイブで知らせる: both, e
 | BEHIND | 「30秒遅れています」 (`BehindAlarm.BEHIND_SEC`) |
 | CAUGHT_UP | 「目標ペースに戻りました」 |
 
-* **Same moments**: `RouteViewModel.publishBrisk` passes the same `BriskUpdate` to the vibrator and to `BriskVoice.cuesFor` (pure, `core/`, tests
+* **Same moments**: `BriskRunner.publish` passes the same `BriskUpdate` to the vibrator and to `BriskVoice.cuesFor` (pure, `core/`, tests
   `BriskVoiceTest`), which maps each `BriskBuzz` to one `BriskVoiceCue` (kind + number) in the same order. So the hysteresis, the long-gap rule
   and "no cue before the first fix" apply to voice as well. No extra cues (no 3-2-1 countdown, no 「あと30秒」 before a phase change).
 * **Engine** (`platform/voice/AndroidBriskSpeaker`, behind `BriskSpeaker`, Hilt singleton, application context only): `prepare()` when a
   workout with voice starts (init is asynchronous, no ANR; a cue that arrives during init is kept for up to 4 s and spoken when ready),
-  `shutdown()` when it finishes (arrival, 終了), is discarded (a new plain follow) and in `RouteViewModel.onCleared`. It depends on neither the
-  ViewModel nor an Activity, so the pocket-mode foreground service (issue #7) can own it as is.
+  `shutdown()` when it finishes (arrival, 終了) or is discarded (a new plain follow). Owned by `BriskRunner`; it depends on neither the
+  ViewModel nor an Activity, so it keeps speaking with the screen off.
 * **Fallback**: engine init failure, no engine, `LANG_MISSING_DATA` / `LANG_NOT_SUPPORTED` for Japanese, or any engine exception → silent for the
   rest of the walk; the vibration is unaffected. Nothing is shown to the user (the setting's note says it needs Japanese voice data).
 * **Audio**: attributes `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` / `CONTENT_TYPE_SPEECH`; audio focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`
@@ -164,7 +203,7 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 
 ## History (0.4.5, user request 2026-11-21 item 20)
 
-* **Saved**: when the result card appears (arrival or 終了) and the walk lasted at least 60 s (`BriskHistory.MIN_SAVE_SEC`), `RouteViewModel`
+* **Saved**: when the result card appears (arrival or 終了) and the walk lasted at least 60 s (`BriskHistory.MIN_SAVE_SEC`), `BriskRunner`
   inserts one row in Room `brisk_records` (database version 4, `MIGRATION_3_4`): `startedAt` (wall-clock epoch ms), `mode`, `durationSec`, `distanceM`,
   `avgMPerMin`, `targetSec` / `achieved` / `endedEarly` (タイム挑戦), `fastSets` / `fastSec` (インターバル), `fromName` / `toName` (display names of the
   route ends; a Google place is stored as `gp:<place id>` and named on screen only, see `PlaceStorage`). No polyline. Local only.
@@ -201,21 +240,22 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 ## Limits and not verified
 
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.
+  Pocket mode neither: fixes and cues with the screen off for a whole walk, the notification and its actions on the lock screen, OEM battery
+  savers (some kill or freeze foreground services; the user may need to exempt the app), Doze with the wake lock.
   Voice cues neither: the Japanese voice of common engines, ducking with music apps, the fallback on a device without Japanese data.
-* The screen is kept on but the app must stay in the foreground: with the screen off or another app on top, Android may stop location updates
-  and the ticker; cues then stop. After 3 min without a fix the timer pauses (see "Clock and lifetime") and resumes with the next fix.
+* Without location permission, or when Android refuses the foreground service, the walk runs in the app only: with the screen off Android may
+  stop location updates and the ticker; cues then stop. After 3 min without a fix the timer pauses (see "Clock and lifetime") and resumes
+  with the next fix.
 * Slope classification and the Tobler pacing come from DEM heights (`docs/HILLS.md`); a route without a profile is all NORMAL (flat pace).
   Tobler is a hiking average, not tuned for brisk city walking; the relief on climbs needs checking on the device.
 * Arrival near the goal (`ArrivalTracker`) is tuned from the owner's report, not from logged walks: 30 m / 50 m / 30 s may still end a walk
   early beside the goal or late in a deep building. 終了 further than 100 m from the goal gives no verdict.
-* The no-fix pause excludes the time the app was in the background (location stopped): a walk finished in a pocket counts only the walked part
-  before the pause and after the next fix.
+* The no-fix pause still excludes stretches without any fix (tunnels, indoors, or no service): those minutes do not count.
 * A brisk walk is an exercise aid, not medical advice; the 3 / 3 minute default is the usual 能勢式 rhythm without the warm-up.
 
 ## Next options (not built)
 
-* **Pocket mode**: a foreground service with a notification so cues and the timer keep working with the screen off (needs
-  `FOREGROUND_SERVICE_LOCATION`, a notification, moving the session out of the ViewModel).
+* **Pocket mode**: built (see "Pocket mode"). Options left: restoring a walk after process death, a chronometer in the notification.
 * **Voice cues**: built (see "Voice cues"). Options left: a 3-2-1 countdown before a phase change, 「あと30秒」 in a phase.
 * **History on other devices**: the history is local only; it is not part of the backup file either. Add it there if users want to move it between devices.
 * Warm-up / cool-down slow phase, a total workout length (e.g. stop after 5 sets), a pace in the 速く phase from GPS speed.

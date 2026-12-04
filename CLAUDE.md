@@ -21,7 +21,8 @@ Maps Compose. `minSdk 33`, compile/target 36. Versions: `gradle/libs.versions.to
 ## Layout
 
 - `app/src/main/kotlin/io/github/nianztianp/yurusaka/`: `ui/` (Compose), `core/` (pure logic, no Android imports),
-  `data/` (REST clients, Room, DataStore), `platform/` (handoff URLs, location, crash log, updater), `di/`.
+  `data/` (REST clients, Room, DataStore), `platform/` (handoff URLs, location, crash log, updater), `service/` (快走
+  pocket mode: `BriskRunner` + location foreground service), `di/`.
 - `docs/`: `ARCHITECTURE.md`, `UI.md`, `ROUTE_SEARCH.md` (contributor docs), `API_KEYS.md` (user guide), `HILLS.md`, `BRISK_WALK.md` (design logs).
 
 ## Hard rules

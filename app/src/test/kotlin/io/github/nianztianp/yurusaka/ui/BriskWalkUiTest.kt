@@ -4,6 +4,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.nianztianp.yurusaka.TestFixtures
@@ -179,5 +182,22 @@ class BriskWalkUiTest {
     @Test fun pausedWithoutAFixSaysSoInsteadOfThePhaseOrLead() {
         banner(BriskUi(BriskMode.TIME_ATTACK, elapsedSec = 492, targetSec = 420, aheadSec = -20, paused = true))
         rule.onNodeWithTag("brisk_line").assertTextEquals("⏱ 8:12 · 位置が取れていません（一時停止中）")
+    }
+
+    @Test fun thePauseButtonTogglesAndAPausedWalkSaysSo() {
+        var taps = 0
+        var ui by androidx.compose.runtime.mutableStateOf(BriskUi(BriskMode.INTERVAL, elapsedSec = 492, fast = true, phaseRemainingSec = 130))
+        rule.setContent { YurusakaTheme { FollowBanner(follow(), onStop = {}, onAlongSearch = {}, brisk = ui, onBriskPause = { taps++ }) } }
+        rule.onNodeWithContentDescription("一時停止").performClick()
+        assertEquals(1, taps)
+        ui = ui.copy(userPaused = true)
+        rule.onNodeWithTag("brisk_line").assertTextEquals("⏱ 8:12 · 一時停止中")
+        rule.onNodeWithContentDescription("再開").performClick()
+        assertEquals(2, taps)
+    }
+
+    @Test fun noPauseButtonWithoutAHandler() {
+        banner(BriskUi(BriskMode.INTERVAL, elapsedSec = 492, fast = true, phaseRemainingSec = 130))
+        rule.onNodeWithTag("brisk_pause").assertDoesNotExist()
     }
 }

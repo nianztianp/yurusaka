@@ -44,6 +44,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `platform/haptics` | `BriskVibrator` for 快走 |
 | `platform/voice` | `BriskSpeaker`: 快走 voice cues (TextToSpeech, ja-JP) |
 | `platform/update` | `ApkInstaller` (package installer session for the updater) |
+| `service` | 快走 pocket mode: `BriskRunner` (app-scoped singleton that runs the live walk: session, arrival, ticker, fixes, cues, saving), `BriskWalkService` (location foreground service + notification, `BriskNotifications`), `BriskForeground` (starts / stops it) |
 | `di` | Hilt modules (`AppModule`, `RouteModule`, qualifiers) |
 
 Pure logic (`core/*`, the URL builders in `platform/*`, the clients and mappers in `data/*` that have no Android
@@ -168,5 +169,13 @@ version names (`core/update/VersionName`), downloads the APK and installs it thr
 * `./gradlew testDebugUnitTest`: unit tests plus Robolectric and Compose UI tests (`app/src/test`, `app/src/androidTest`).
   The Google map is replaced by a placeholder in tests (`LocalMapEnabled`).
 * `./gradlew -p tools/jvm-check test`: pure-logic tests without the Android SDK.
-* Real-device behaviour (map, permissions, Keystore, GPS in follow mode, vibration, the installer) cannot be covered by
-  these tests; check it by hand on a device.
+* Real-device behaviour (map, permissions, Keystore, GPS in follow mode, vibration, the installer, the 快走 foreground
+  service with the screen off) cannot be covered by these tests; check it by hand on a device.
+
+## Long-running work
+
+Only one thing runs beyond the screen: a 快走 (`BRISK_WALK.md`, "Pocket mode"). Its state lives in the app-scoped
+`service/BriskRunner` (not in a ViewModel); `RouteViewModel` delegates to it and the UI observes its flows. A foreground
+service of type `location` (`BriskWalkService`) only keeps the process in the foreground while the runner has a walk; it
+holds no logic. Follow mode without a 快走 stays in `RouteViewModel` and has no service. Memory only: process death ends
+the walk without a record. No `ACCESS_BACKGROUND_LOCATION`: the service is started from a tap, with the app in front.

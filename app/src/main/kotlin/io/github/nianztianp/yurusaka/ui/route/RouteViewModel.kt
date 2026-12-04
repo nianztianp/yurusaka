@@ -18,28 +18,10 @@ import io.github.nianztianp.yurusaka.core.route.along.DetourLevel
 import io.github.nianztianp.yurusaka.core.route.along.RouteSlicer
 import io.github.nianztianp.yurusaka.core.route.along.StopOrdering
 import io.github.nianztianp.yurusaka.core.route.along.ViaStop
-import io.github.nianztianp.yurusaka.core.route.walk.ArrivalTracker
-import io.github.nianztianp.yurusaka.core.route.walk.BriskHistory
-import io.github.nianztianp.yurusaka.core.route.walk.NamedPoint
-import io.github.nianztianp.yurusaka.core.route.walk.NearbyNaming
-import kotlinx.coroutines.flow.first
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskResult
-import io.github.nianztianp.yurusaka.core.route.walk.BriskSession
 import io.github.nianztianp.yurusaka.core.route.walk.BriskUi
-import io.github.nianztianp.yurusaka.core.route.walk.BriskVoice
-import io.github.nianztianp.yurusaka.core.route.walk.RouteGeometry
-import io.github.nianztianp.yurusaka.core.route.walk.TimeAttackPlan
-import io.github.nianztianp.yurusaka.core.route.walk.toRecord
 import io.github.nianztianp.yurusaka.core.model.RouteEndpoint
-import io.github.nianztianp.yurusaka.data.local.BriskRecordRepository
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
-import io.github.nianztianp.yurusaka.core.route.walk.walkLeg
-import io.github.nianztianp.yurusaka.platform.haptics.BriskVibrator
-import io.github.nianztianp.yurusaka.platform.haptics.ElapsedClock
-import io.github.nianztianp.yurusaka.platform.voice.BriskSpeaker
-import kotlinx.coroutines.delay
 import io.github.nianztianp.yurusaka.core.route.walk.HillDetour
 import io.github.nianztianp.yurusaka.core.route.walk.steepMeters
 import io.github.nianztianp.yurusaka.core.route.walk.WalkEta
@@ -53,6 +35,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import io.github.nianztianp.yurusaka.service.BriskNotice
+import io.github.nianztianp.yurusaka.service.BriskRunner
 import javax.inject.Inject
 
 /** Follow mode (design §5 R1, §7.2): the walking route being followed and the live progress on it. */
@@ -87,11 +71,7 @@ class RouteViewModel @Inject constructor(
     private val along: AlongRouteController,
     private val places: PlacesRepository,
     private val location: LocationProvider,
-    private val vibrator: BriskVibrator,
-    private val clock: ElapsedClock,
-    private val briskRecords: BriskRecordRepository,
-    private val userData: io.github.nianztianp.yurusaka.data.local.UserDataRepository,
-    private val speaker: BriskSpeaker,
+    private val runner: BriskRunner,
 ) : ViewModel() {
 
     val states: StateFlow<Map<String, TabRouteState>> = controller.states
@@ -266,7 +246,7 @@ class RouteViewModel @Inject constructor(
         followJob?.cancel()
         val progress = FollowProgress(walk.polyline, walk.steps, walk.stops)
         // 経由する / 迂回 keep the 快走 timer; タイム挑戦 continues on the new route (BriskSession.reroute).
-        if (restart) briskSession?.let { it.reroute(clock.nowMs(), briskPlan(route, progress.totalM, it.settings.goal)) }
+        if (restart) runner.reroute(route)
         val granted = location.hasPermission()
         _follow.value = FollowUi(
             tabId, route, progress = position?.let(progress::update), noPermission = !granted,
@@ -281,16 +261,8 @@ class RouteViewModel @Inject constructor(
                 val a = anchor
                 if (a == null || a.distanceTo(pos) >= Heading.MIN_MOVE_M) anchor = pos
                 bearing = next
+                // A running 快走 gets its fixes in BriskRunner (also with the screen off); this is the banner only.
                 val s = progress.update(pos)
-                if (s != null) {
-                    briskSession?.let {
-                        // Arrival near the goal (ArrivalTracker): the time counts up to the first moment near it.
-                        val now = clock.nowMs()
-                        it.onProgress(now, s.alongM)
-                        val arrival = walk.polyline.lastOrNull()?.let { end -> briskArrival.onFix(pos, end, s, now) }
-                        if (arrival != null) finishBrisk(arrived = true, arrival.atMs, s.totalM) else publishBrisk()
-                    }
-                }
                 _follow.value = _follow.value?.copy(
                     progress = s ?: _follow.value?.progress, position = pos, bearing = bearing,
                     reachedStop = s?.reachedStop ?: _follow.value?.reachedStop,
@@ -339,23 +311,23 @@ class RouteViewModel @Inject constructor(
     }
 
     // ---- 快走 (docs/BRISK_WALK.md) ----------------------------------------------------------------------------
-
-    private var briskSession: BriskSession? = null
-    private var briskJob: Job? = null
-    private var briskArrival = ArrivalTracker()
-    private var briskStartedAt = 0L
-    private var briskFrom: String? = null
-    private var briskTo: String? = null
-    private var briskFromAt: io.github.nianztianp.yurusaka.core.model.LatLng? = null
-    private var briskToAt: io.github.nianztianp.yurusaka.core.model.LatLng? = null
-    private val _brisk = MutableStateFlow<BriskUi?>(null)
+    // The walk itself lives in the app-scoped BriskRunner (pocket mode, issue #7); this delegates and keeps follow mode in step.
 
     /** The running 快走 as the banner shows it (one snapshot per second), or null. Memory only. */
-    val brisk: StateFlow<BriskUi?> = _brisk
-    private val _briskResult = MutableStateFlow<BriskResult?>(null)
+    val brisk: StateFlow<BriskUi?> = runner.brisk
 
     /** The result card after arrival or 終了, until dismissed. */
-    val briskResult: StateFlow<BriskResult?> = _briskResult
+    val briskResult: StateFlow<BriskResult?> = runner.result
+
+    /** A hint to show once (the walk could not go to the background). */
+    val briskNotice: StateFlow<BriskNotice?> = runner.notice
+
+    init {
+        // The activity was recreated while a walk went on in the background: show it again.
+        runner.running.value?.let { run -> if (_follow.value == null) beginFollow(run.tabId, run.route, null, null) }
+        // 終了 in the notification ended the walk: follow mode ends with it.
+        viewModelScope.launch { runner.stopRequests.collect { if (_follow.value != null) stopFollow() } }
+    }
 
     /**
      * 「🏃 快走」: starts follow mode on [route] and the exercise timer together. [mode] becomes the preselected one next time.
@@ -363,117 +335,29 @@ class RouteViewModel @Inject constructor(
      */
     fun startBrisk(tabId: String, route: Route, mode: BriskMode) {
         if (!route.provider.isWalk) return
-        val walk = route.legs.filterIsInstance<Leg.Walk>().firstOrNull() ?: return
+        if (route.legs.none { it is Leg.Walk }) return
         controller.setBriskMode(mode)
         val settings = controller.settings.value.brisk.copy(mode = mode)
         startFollow(tabId, route)
-        _briskResult.value = null
-        val plan = if (mode == BriskMode.TIME_ATTACK) briskPlan(route, RouteGeometry(walk.polyline).totalM.toInt(), settings.goal) else null
-        briskSession = BriskSession(mode, settings, clock.nowMs(), plan)
-        // Voice cues: the engine starts now (asynchronously) so that the first cue can be spoken; released when the walk ends.
-        if (settings.voice) speaker.prepare()
-        briskArrival = ArrivalTracker()
-        // For the history: wall-clock start and the names of the route ends. 現在地 and pins have no name here; their coordinates
-        // (the route line's ends) are named from my places / favourites / history when the record is saved.
+        // For the history: the names of the route ends. 現在地 and pins have no name here; their coordinates (the route line's ends)
+        // are named from my places / favourites / history when the record is saved. A Google place is kept as `gp:<place id>`.
         val request = controller.states.value[tabId]?.request
-        briskStartedAt = System.currentTimeMillis()
-        // A Google place is kept as `gp:<place id>` (its name is Google's and is not stored); the screen shows the name.
         fun named(e: RouteEndpoint?) = (e as? RouteEndpoint.AtPlace)?.ref?.takeIf { it.placeId != null }?.let { io.github.nianztianp.yurusaka.core.places.PlaceStorage.placeKey(it) }
-        briskFrom = named(request?.from)
-        briskTo = named(request?.to)
-        briskFromAt = walk.polyline.firstOrNull()
-        briskToAt = walk.polyline.lastOrNull()
-        briskJob = viewModelScope.launch {
-            while (true) {
-                publishBrisk()
-                delay(BRISK_TICK_MS)
-            }
-        }
+        runner.start(tabId, route, settings, named(request?.from), named(request?.to))
     }
 
-    private fun briskPlan(route: Route, totalM: Int, goal: Double) =
-        TimeAttackPlan(totalM.toDouble(), route.durationSec ?: (route.durationMin * 60), goal, route.walkLeg()?.slope)
+    /** 一時停止 / 再開 from the banner (the notification has the same actions). */
+    fun toggleBriskPause() = runner.togglePause()
 
-    private fun publishBrisk() {
-        val session = briskSession ?: return
-        val update = session.update(clock.nowMs())
-        _brisk.value = update.ui
-        if (session.settings.vibrate) update.buzzes.forEach(vibrator::vibrate)
-        // Spoken at exactly the vibration moments (independent of the vibration setting); silent without a Japanese voice.
-        if (session.settings.voice) BriskVoice.cuesFor(update).forEach(speaker::speak)
-    }
+    fun dismissBriskResult() = runner.dismissResult()
 
-    private fun discardBrisk() {
-        briskJob?.cancel()
-        briskJob = null
-        speaker.shutdown()
-        briskSession = null
-        _brisk.value = null
-        _briskResult.value = null
-    }
+    fun dismissBriskNotice() = runner.dismissNotice()
 
-    /** Stops the timer and shows the result card (arrival, or 終了 / follow ended on the way). No-op without a 快走. */
-    private fun finishBrisk(arrived: Boolean, atMs: Long? = null, endAlongM: Int? = null) {
-        val session = briskSession ?: return
-        briskJob?.cancel()
-        briskJob = null
-        speaker.shutdown()
-        val result = session.finish(clock.nowMs(), arrived, atMs, endAlongM)
-        _briskResult.value = result
-        briskSession = null
-        _brisk.value = null
-        saveBriskRecord(result)
-    }
-
-    /**
-     * Saves the finished session in Room (sessions under a minute are skipped) and marks the card 「自己ベスト更新！」 when the new
-     * タイム挑戦 beats the earlier best of the same route pair. A failure only means no record: it never disturbs the walk.
-     */
-    private fun saveBriskRecord(result: BriskResult) {
-        if (!BriskHistory.shouldSave(result.elapsedSec)) return
-        val startedAt = briskStartedAt
-        val from = briskFrom
-        val to = briskTo
-        val fromAt = briskFromAt
-        val toAt = briskToAt
-        viewModelScope.launch {
-            try {
-                withContext(NonCancellable) {
-                    val known = if ((from == null && fromAt != null) || (to == null && toAt != null)) knownPoints() else null
-                    val record = result.toRecord(
-                        startedAt,
-                        from ?: fromAt?.let { known?.let { k -> NearbyNaming.resolve(it, k.first, k.second) } },
-                        to ?: toAt?.let { known?.let { k -> NearbyNaming.resolve(it, k.first, k.second) } },
-                    )
-                    val best = BriskHistory.beatsPreviousBest(briskRecords.all(), record)
-                    briskRecords.add(record)
-                    if (best) _briskResult.value = _briskResult.value?.takeIf { it === result }?.copy(newBest = true) ?: _briskResult.value
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-            }
-        }
-    }
-
-    /** My places, and (favourites + named ends of recent routes), as already stored: no network. */
-    private suspend fun knownPoints(): Pair<List<NamedPoint>, List<NamedPoint>> {
-        val mine = userData.myPlaces.first().map { NamedPoint(it.label, it.coord) }
-        // Favourites and route ends are Google places: named by `gp:<place id>`, never by Google's name (see PlaceStorage).
-        val fav = userData.favoriteList.first().filter { !io.github.nianztianp.yurusaka.core.places.PlaceStorage.isStub(it.toRef()) }
-            .map { NamedPoint(io.github.nianztianp.yurusaka.core.places.PlaceStorage.placeKey(it.toRef()) ?: it.name, it.coord) }
-        val ends = userData.routeHistory.first().flatMap { listOf(it.request.from, it.request.to) }
-            .mapNotNull { e -> (e as? RouteEndpoint.AtPlace)?.ref?.takeIf { it.placeId != null && it.name.isNotEmpty() }?.let { NamedPoint(io.github.nianztianp.yurusaka.core.places.PlaceStorage.placeKey(it)!!, it.coord) } }
-        return mine to (fav + ends)
-    }
-
-    fun dismissBriskResult() {
-        _briskResult.value = null
-    }
+    private fun discardBrisk() = runner.discard()
 
     fun stopFollow() {
-        // 終了 within 100 m of the goal counts as arrival (ArrivalTracker.onStop).
-        val near = briskSession?.let { briskArrival.onStop(clock.nowMs()) }
-        if (near != null) finishBrisk(arrived = true, near.atMs, _follow.value?.progress?.totalM) else finishBrisk(arrived = false)
+        // 終了 within 100 m of the goal counts as arrival (ArrivalTracker.onStop, in BriskRunner).
+        runner.stop()
         if (_detour.value?.follow == true) dismissDetour()
         followJob?.cancel()
         followJob = null
@@ -482,11 +366,8 @@ class RouteViewModel @Inject constructor(
 
     override fun onCleared() {
         followJob?.cancel()
-        briskJob?.cancel()
-        speaker.shutdown()
+        // Without the foreground service the walk cannot go on without its screen: end it (saved, like 終了).
+        if (!runner.isForeground) runner.stop()
     }
 
-    private companion object {
-        const val BRISK_TICK_MS = 1_000L
-    }
 }
