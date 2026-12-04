@@ -85,7 +85,7 @@ Android に依存しないロジックだけなら SDK なしで: `./gradlew -p 
 
 ## 参加する
 
-不具合・要望は [Issues](../../issues) へ（日本語でも英語でも OK）。プルリクエストの前に [CONTRIBUTING.md](CONTRIBUTING.md) を読んでください。
+不具合・要望は [Issues](../../issues) へ（日本語でも英語でも OK）。プルリクエストの前に [CONTRIBUTING.md](CONTRIBUTING.md) を読んでください。コードの構成は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)、[docs/UI.md](docs/UI.md)、[docs/ROUTE_SEARCH.md](docs/ROUTE_SEARCH.md) にあります。
 セキュリティの問題は [SECURITY.md](SECURITY.md) の方法で非公開で知らせてください。
 
 個人で気ままに作っているプロジェクトです。返事が遅れることがあります。

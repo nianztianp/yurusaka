@@ -120,5 +120,5 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
 * **Pocket mode**: a foreground service with a notification so cues and the timer keep working with the screen off (needs
   `FOREGROUND_SERVICE_LOCATION`, a notification, moving the session out of the ViewModel).
 * **Voice cues** (TextToSpeech 「速く」「ゆっくり」「あと30秒遅れ」), for use with earphones.
-* **History sync**: the history is local only; sync it through Supabase like the favorites if the user wants it on other devices.
+* **History on other devices**: the history is local only; it is not part of the backup file either. Add it there if users want to move it between devices.
 * Warm-up / cool-down slow phase, a total workout length (e.g. stop after 5 sets), a pace in the 速く phase from GPS speed.
