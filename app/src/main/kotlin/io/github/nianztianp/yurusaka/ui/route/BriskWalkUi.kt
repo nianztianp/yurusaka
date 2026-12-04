@@ -57,6 +57,16 @@ private fun deltaText(seconds: Int): String {
 @Composable
 fun BriskLine(brisk: BriskUi, modifier: Modifier = Modifier) {
     val elapsed = stringResource(R.string.brisk_elapsed, BriskFormat.clock(brisk.elapsedSec))
+    if (brisk.paused) {
+        // No fix for a while (BriskSession.NO_FIX_PAUSE_MS): the timer stands still until the next one.
+        Text(
+            listOf(elapsed, stringResource(R.string.brisk_paused_no_fix)).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            modifier = modifier.testTag("brisk_line"),
+        )
+        return
+    }
     if (brisk.mode == BriskMode.INTERVAL) {
         val phase = stringResource(if (brisk.fast) R.string.brisk_fast else R.string.brisk_slow, BriskFormat.clock(brisk.phaseRemainingSec))
         val text = listOfNotNull(

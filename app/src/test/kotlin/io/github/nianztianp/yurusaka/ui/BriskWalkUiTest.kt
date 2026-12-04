@@ -175,4 +175,9 @@ class BriskWalkUiTest {
         assertEquals(0, started)
         rule.onNodeWithTag("brisk_start").assertDoesNotExist()
     }
+
+    @Test fun pausedWithoutAFixSaysSoInsteadOfThePhaseOrLead() {
+        banner(BriskUi(BriskMode.TIME_ATTACK, elapsedSec = 492, targetSec = 420, aheadSec = -20, paused = true))
+        rule.onNodeWithTag("brisk_line").assertTextEquals("⏱ 8:12 · 位置が取れていません（一時停止中）")
+    }
 }

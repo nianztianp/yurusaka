@@ -18,6 +18,7 @@ import io.github.nianztianp.yurusaka.core.route.along.DetourLevel
 import io.github.nianztianp.yurusaka.core.route.along.RouteSlicer
 import io.github.nianztianp.yurusaka.core.route.along.StopOrdering
 import io.github.nianztianp.yurusaka.core.route.along.ViaStop
+import io.github.nianztianp.yurusaka.core.route.walk.ArrivalTracker
 import io.github.nianztianp.yurusaka.core.route.walk.BriskHistory
 import io.github.nianztianp.yurusaka.core.route.walk.NamedPoint
 import io.github.nianztianp.yurusaka.core.route.walk.NearbyNaming
@@ -283,8 +284,11 @@ class RouteViewModel @Inject constructor(
                 val s = progress.update(pos)
                 if (s != null) {
                     briskSession?.let {
-                        it.onProgress(clock.nowMs(), if (s.arrived) s.totalM else s.alongM)
-                        if (s.arrived) finishBrisk(arrived = true) else publishBrisk()
+                        // Arrival near the goal (ArrivalTracker): the time counts up to the first moment near it.
+                        val now = clock.nowMs()
+                        it.onProgress(now, s.alongM)
+                        val arrival = walk.polyline.lastOrNull()?.let { end -> briskArrival.onFix(pos, end, s, now) }
+                        if (arrival != null) finishBrisk(arrived = true, arrival.atMs, s.totalM) else publishBrisk()
                     }
                 }
                 _follow.value = _follow.value?.copy(
@@ -338,6 +342,7 @@ class RouteViewModel @Inject constructor(
 
     private var briskSession: BriskSession? = null
     private var briskJob: Job? = null
+    private var briskArrival = ArrivalTracker()
     private var briskStartedAt = 0L
     private var briskFrom: String? = null
     private var briskTo: String? = null
@@ -367,6 +372,7 @@ class RouteViewModel @Inject constructor(
         briskSession = BriskSession(mode, settings, clock.nowMs(), plan)
         // Voice cues: the engine starts now (asynchronously) so that the first cue can be spoken; released when the walk ends.
         if (settings.voice) speaker.prepare()
+        briskArrival = ArrivalTracker()
         // For the history: wall-clock start and the names of the route ends. 現在地 and pins have no name here; their coordinates
         // (the route line's ends) are named from my places / favourites / history when the record is saved.
         val request = controller.states.value[tabId]?.request
@@ -407,12 +413,12 @@ class RouteViewModel @Inject constructor(
     }
 
     /** Stops the timer and shows the result card (arrival, or 終了 / follow ended on the way). No-op without a 快走. */
-    private fun finishBrisk(arrived: Boolean) {
+    private fun finishBrisk(arrived: Boolean, atMs: Long? = null, endAlongM: Int? = null) {
         val session = briskSession ?: return
         briskJob?.cancel()
         briskJob = null
         speaker.shutdown()
-        val result = session.finish(clock.nowMs(), arrived)
+        val result = session.finish(clock.nowMs(), arrived, atMs, endAlongM)
         _briskResult.value = result
         briskSession = null
         _brisk.value = null
@@ -465,7 +471,9 @@ class RouteViewModel @Inject constructor(
     }
 
     fun stopFollow() {
-        finishBrisk(arrived = false)
+        // 終了 within 100 m of the goal counts as arrival (ArrivalTracker.onStop).
+        val near = briskSession?.let { briskArrival.onStop(clock.nowMs()) }
+        if (near != null) finishBrisk(arrived = true, near.atMs, _follow.value?.progress?.totalM) else finishBrisk(arrived = false)
         if (_detour.value?.follow == true) dismissDetour()
         followJob?.cancel()
         followJob = null
