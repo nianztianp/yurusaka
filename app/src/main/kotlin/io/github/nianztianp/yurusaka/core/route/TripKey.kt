@@ -6,8 +6,9 @@ import io.github.nianztianp.yurusaka.core.model.RouteRequest
 import java.util.Locale
 
 /**
- * Identity of a trip (start → goal), independent of time. The pattern list, the pinned 「いつものルート」 and the
- * decision whether a new API request is needed (design §7.10) all hang off it.
+ * Identity of a trip (start → goal), independent of time, mode and chosen pattern. [RouteActions.decide] compares it
+ * with the trip searched last to choose between a new API request and a local recalculation
+ * (design §7.10).
  */
 object TripKey {
     fun of(endpoint: RouteEndpoint): String = when (endpoint) {
