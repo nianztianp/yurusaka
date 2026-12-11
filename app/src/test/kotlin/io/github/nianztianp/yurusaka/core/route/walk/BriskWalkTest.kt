@@ -358,8 +358,10 @@ class BriskWalkTest {
         s.onProgress(150 * ms, 400)
         s.update(150 * ms)
         s.onProgress(151 * ms, 450)
+        s.onProgress(251 * ms, 475) // a fix at least every 3 min, else the timer pauses
         s.onProgress(351 * ms, 500) // 200 s crawling up
         s.onProgress(352 * ms, 501)
+        s.onProgress(452 * ms, 750)
         s.onProgress(560 * ms, 1000)
         val r = s.finish(560 * ms, arrived = true)
         // Raw 560 s is more than the headline 420 s, but 200 s on the slope do not count: adjusted 359 s <= 360 s.
@@ -424,5 +426,72 @@ class BriskWalkTest {
         val i = BriskSession(BriskMode.INTERVAL, BriskSettings(), 0).update(0).ui
         assertEquals(0, i.targetSec)
         assertNull(i.aheadSec)
+    }
+
+    // ---- manual pause (issue #7: notification / banner 一時停止 / 再開) -----------------------------------------------
+
+    @Test fun aManualPauseFreezesTheIntervalTimerAndItsCues() {
+        val s = BriskSession(BriskMode.INTERVAL, BriskSettings(), 0)
+        assertEquals(listOf(BriskBuzz.FAST), s.update(0).buzzes)
+        s.pause(100 * ms)
+        assertTrue(s.userPaused)
+        val during = s.update(300 * ms) // would be the slow phase without the pause
+        assertEquals(100, during.ui.elapsedSec)
+        assertTrue(during.ui.userPaused)
+        assertFalse(during.ui.paused) // not the no-fix pause
+        assertTrue(during.buzzes.isEmpty())
+        s.resume(400 * ms)
+        assertFalse(s.userPaused)
+        val after = s.update(470 * ms)
+        assertEquals(170, after.ui.elapsedSec)
+        assertTrue(after.ui.fast)
+        assertTrue(after.buzzes.isEmpty())
+        assertEquals(listOf(BriskBuzz.SLOW), s.update(480 * ms).buzzes) // 180 s of walking
+    }
+
+    @Test fun aManualPauseKeepsTheLeadWhereItWas() {
+        val s = attack()
+        s.onProgress(100 * ms, 300) // 26 s ahead
+        assertEquals(26, s.update(100 * ms).ui.aheadSec)
+        s.pause(100 * ms)
+        s.onProgress(250 * ms, 300) // a fix while paused: position only
+        assertEquals(26, s.update(250 * ms).ui.aheadSec)
+        s.resume(250 * ms)
+        assertEquals(26, s.update(250 * ms).ui.aheadSec)
+        s.onProgress(260 * ms, 300)
+        assertEquals(16, s.update(260 * ms).ui.aheadSec)
+        val r = s.finish(260 * ms, arrived = false)
+        assertEquals(110, r.elapsedSec)
+    }
+
+    @Test fun aLongManualPauseNeverBecomesANoFixPauseAndTheNoFixClockRestartsOnResume() {
+        val s = attack()
+        s.onProgress(10 * ms, 50)
+        s.pause(20 * ms)
+        s.resume(620 * ms) // 10 min paused, no fix meanwhile
+        val u = s.update(680 * ms).ui
+        assertEquals(80, u.elapsedSec)
+        assertFalse(u.paused)
+        assertFalse(u.userPaused)
+        // 3 min without a fix after the resume: the no-fix pause starts then.
+        assertTrue(s.update((620 + 181) * ms).ui.paused)
+        assertEquals(20 + 180, s.update((620 + 300) * ms).ui.elapsedSec)
+    }
+
+    @Test fun pausingDuringANoFixPauseJoinsTheTwoWithoutCountingTwice() {
+        val s = attack()
+        s.onProgress(10 * ms, 50)
+        s.pause(250 * ms) // the no-fix pause began at 190 s
+        assertEquals(190, s.update(260 * ms).ui.elapsedSec)
+        s.resume(300 * ms)
+        assertEquals(200, s.update(310 * ms).ui.elapsedSec)
+    }
+
+    @Test fun finishingWhilePausedCountsUpToThePauseAndPauseResumeAreIdempotent() {
+        val s = BriskSession(BriskMode.INTERVAL, BriskSettings(), 0)
+        s.resume(10 * ms) // not paused: nothing
+        s.pause(50 * ms)
+        s.pause(70 * ms) // already paused: nothing
+        assertEquals(50, s.finish(500 * ms, arrived = false).elapsedSec)
     }
 }
