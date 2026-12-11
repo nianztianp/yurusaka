@@ -59,6 +59,7 @@ a branch and a pull request; CI (`ci.yml`) must pass.
 - `docs/HILLS.md`: before touching slopes, route choice, detours, the Valhalla candidate or the 「この坂を迂回」 card.
 - `docs/BRISK_WALK.md`: before touching 快走 (interval / time challenge) or its history screen.
 - `docs/API_KEYS.md`: before changing the key setup screen, the key guide, or the key restrictions it describes.
+- `docs/TESTING_ON_MAC.md`: before end-to-end testing on the owner's Mac (emulator, test Maps key, GPX walk simulation, Maestro).
 
 ## Picking the next task
 
