@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,10 +55,39 @@ private fun deltaText(seconds: Int): String {
 /**
  * The extra banner line of a running 快走 (`docs/BRISK_WALK.md`): インターバル 「速く 2:10 · ⏱ 8:12 · 2セット」;
  * タイム挑戦 「⏱ 3:12 · 目標 7:00 · +15秒 先行」 (green) / 「−20秒 遅れ」 (orange) / 「坂なので自分のペースで」.
+ * With [onPause], a small ⏸ / ▶ button after it (一時停止 / 再開, tag `brisk_pause`); paused: 「⏱ 8:12 · 一時停止中」.
  */
 @Composable
-fun BriskLine(brisk: BriskUi, modifier: Modifier = Modifier) {
+fun BriskLine(brisk: BriskUi, modifier: Modifier = Modifier, onPause: (() -> Unit)? = null) {
+    if (onPause == null) {
+        BriskText(brisk, modifier)
+        return
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        BriskText(brisk, Modifier.weight(1f, fill = false))
+        IconButton(onClick = onPause, modifier = Modifier.size(28.dp).testTag("brisk_pause")) {
+            Icon(
+                if (brisk.userPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                contentDescription = stringResource(if (brisk.userPaused) R.string.brisk_resume else R.string.brisk_pause),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BriskText(brisk: BriskUi, modifier: Modifier) {
     val elapsed = stringResource(R.string.brisk_elapsed, BriskFormat.clock(brisk.elapsedSec))
+    if (brisk.userPaused || brisk.paused) {
+        // 一時停止 (user), or no fix for a while (BriskSession.NO_FIX_PAUSE_MS): the timer stands still.
+        Text(
+            listOf(elapsed, stringResource(if (brisk.userPaused) R.string.brisk_paused_user else R.string.brisk_paused_no_fix)).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            modifier = modifier.testTag("brisk_line"),
+        )
+        return
+    }
     if (brisk.mode == BriskMode.INTERVAL) {
         val phase = stringResource(if (brisk.fast) R.string.brisk_fast else R.string.brisk_slow, BriskFormat.clock(brisk.phaseRemainingSec))
         val text = listOfNotNull(

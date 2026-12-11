@@ -33,7 +33,7 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
     /** 長い坂とみなす時間 (分): a climb longer than this may be detoured up to twice its climb time. */
     val longClimbMin: Flow<Int> = safeData(store).map { HillDetour.clampLongClimb(it[LONG_CLIMB]) }
 
-    /** 快走 settings (`docs/BRISK_WALK.md`): mode (also the last one used), interval minutes, goal percent, vibration. */
+    /** 快走 settings (`docs/BRISK_WALK.md`): mode (also the last one used), interval minutes, goal percent, vibration, voice (default off). */
     val brisk: Flow<BriskSettings> = safeData(store).map {
         BriskSettings(
             mode = BriskMode.parse(it[BRISK_MODE]),
@@ -41,6 +41,7 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
             slowMin = BriskSettings.clampPhaseMin(it[BRISK_SLOW_MIN]),
             goalPercent = BriskSettings.clampGoal(it[BRISK_GOAL]),
             vibrate = it[BRISK_VIBRATE] ?: true,
+            voice = it[BRISK_VOICE] ?: false,
         )
     }
 
@@ -81,6 +82,10 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
         store.edit { it[BRISK_VIBRATE] = on }
     }
 
+    suspend fun setBriskVoice(on: Boolean) {
+        store.edit { it[BRISK_VOICE] = on }
+    }
+
     suspend fun setAlongLastKeywords(keywords: List<String>) {
         store.edit { it[ALONG_LAST_KEYWORDS] = KeywordSet.encode(KeywordSet.normalize(keywords)) }
     }
@@ -101,6 +106,7 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
         val BRISK_SLOW_MIN = intPreferencesKey("brisk_slow_min")
         val BRISK_GOAL = intPreferencesKey("brisk_goal_percent")
         val BRISK_VIBRATE = booleanPreferencesKey("brisk_vibrate")
+        val BRISK_VOICE = booleanPreferencesKey("brisk_voice")
         val TRANSIT_SUGGEST = intPreferencesKey("transit_suggest_min")
         val ALONG_LAST_KEYWORDS = stringPreferencesKey("along_last_keywords")
     }

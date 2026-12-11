@@ -1,0 +1,69 @@
+{
+  "about": "Golden walking-route fixtures for WalkChoice (docs/HILLS.md, 'Tobler time model'). Made-up profiles only: each candidate is Google-style minutes plus straight segments [length m, grade]; heights are sampled every 10 m from a start height of 20 m. 'best' / 'order' are the expected picks of the Tobler model, 'legacyBest' / 'legacyOrder' those of the old minutes + climb / 4 m rule.",
+  "routes": [
+    {
+      "name": "flat_fastest_stays",
+      "note": "Google's fastest walk is flat; a slower one with a small climb is never preferred.",
+      "candidates": [
+        { "min": 12, "segments": [[960, 0.0]] },
+        { "min": 14, "segments": [[400, 0.0], [150, 0.04], [570, 0.0]] }
+      ],
+      "best": 0, "legacyBest": 0, "order": [0], "legacyOrder": [0]
+    },
+    {
+      "name": "over_the_hill_vs_flat_detour",
+      "note": "Up 20 m at 5 % and down again vs a flat walk 3 min longer: both models take the flat one (gentle descents are not credited).",
+      "candidates": [
+        { "min": 15, "segments": [[200, 0.0], [400, 0.05], [400, -0.05], [200, 0.0]] },
+        { "min": 18, "segments": [[1440, 0.0]] }
+      ],
+      "best": 1, "legacyBest": 1, "order": [1, 0], "legacyOrder": [1, 0]
+    },
+    {
+      "name": "hilltop_station",
+      "note": "Station to a hilltop (+40 m net, like the 0.4.0 check): Google's default climbs about 56 m with a long red stretch, two alternatives climb less. Both models pick the gentlest alternative; the third is hidden (slower, hillier and redder than it).",
+      "candidates": [
+        { "min": 20, "segments": [[300, 0.0], [200, -0.04], [360, 0.15], [100, 0.0], [180, 0.025], [460, 0.0]] },
+        { "min": 21, "segments": [[400, 0.0], [130, 0.12], [500, 0.04], [100, -0.01], [550, 0.0]] },
+        { "min": 22, "segments": [[300, 0.0], [100, -0.035], [280, 0.12], [300, 0.03], [700, 0.0]] }
+      ],
+      "best": 1, "legacyBest": 1, "order": [1, 0], "legacyOrder": [1, 0]
+    },
+    {
+      "name": "wall_vs_ramp_same_climb",
+      "note": "Same minutes, same 25 m climb: a 125 m wall at 20 % vs a 625 m ramp at 4 %. The old rule sees a tie and keeps Google's wall; Tobler prefers the ramp (a steep metre of height costs more than a gentle one), and the wall is then hidden as dominated (same time and climb, more red).",
+      "candidates": [
+        { "min": 10, "segments": [[300, 0.0], [125, 0.20], [375, 0.0]] },
+        { "min": 10, "segments": [[150, 0.0], [625, 0.04], [25, 0.0]] }
+      ],
+      "best": 1, "legacyBest": 0, "order": [1], "legacyOrder": [0, 1]
+    },
+    {
+      "name": "steep_descent",
+      "note": "Down the same 36 m: 200 m at -18 % vs a -6 % street 1 min longer. The old rule ignored descents; Tobler counts the steep one (below -10 % it is slower than the flat). The old card hid the -6 % street as dominated (slower, same climb).",
+      "candidates": [
+        { "min": 10, "segments": [[300, 0.0], [200, -0.18], [300, 0.0]] },
+        { "min": 11, "segments": [[200, 0.0], [600, -0.06], [100, 0.0]] }
+      ],
+      "best": 1, "legacyBest": 0, "order": [1, 0], "legacyOrder": [0]
+    },
+    {
+      "name": "small_gain_keeps_google",
+      "note": "A 6 m climb vs a flat walk 1 min longer: the saving is under a minute in both models, Google's pick stays.",
+      "candidates": [
+        { "min": 9, "segments": [[250, 0.0], [150, 0.04], [320, 0.0]] },
+        { "min": 10, "segments": [[800, 0.0]] }
+      ],
+      "best": 0, "legacyBest": 0, "order": [0, 1], "legacyOrder": [0, 1]
+    },
+    {
+      "name": "big_climb_too_slow_alternative",
+      "note": "30 m of climb vs a flat walk 10 min longer (over the +8 min limit): Google's pick stays in both models.",
+      "candidates": [
+        { "min": 12, "segments": [[200, 0.0], [500, 0.06], [260, 0.0]] },
+        { "min": 22, "segments": [[1760, 0.0]] }
+      ],
+      "best": 0, "legacyBest": 0, "order": [0, 1], "legacyOrder": [0, 1]
+    }
+  ]
+}

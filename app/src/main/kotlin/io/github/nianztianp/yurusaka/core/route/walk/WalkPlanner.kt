@@ -10,7 +10,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 
 /**
  * Turns Google's walking routes into the list the user picks from, flattest sensible one first (`docs/HILLS.md`):
@@ -193,16 +192,7 @@ class WalkPlanner(
 fun Route.walkLeg(): Leg.Walk? = legs.filterIsInstance<Leg.Walk>().firstOrNull()
 
 /** The walk's time and climb for [WalkChoice]; the red / any-slope flags are false without a profile. */
-fun Route.walkCandidate(): WalkCandidate {
-    val leg = walkLeg()
-    return WalkCandidate(
-        durationMin, leg?.slope?.ascentM,
-        hasSteep = leg?.hasSteep() == true,
-        hasUphill = leg?.slope?.spans?.isNotEmpty() == true,
-        steepM = leg?.steepMeters()?.roundToInt() ?: 0,
-        steepestPercent = if (leg?.slope?.spans?.isNotEmpty() == true) leg.slope.steepestPercent else 0,
-    )
-}
+fun Route.walkCandidate(): WalkCandidate = WalkCandidate.of(durationMin, walkLeg()?.slope)
 
 /** The walk has a red ([io.github.nianztianp.yurusaka.core.model.SlopeLevel.STEEP_UP]) stretch. */
 fun Leg.Walk.hasSteep(): Boolean = slope?.spans?.any { it.level == SlopeLevel.STEEP_UP } == true
