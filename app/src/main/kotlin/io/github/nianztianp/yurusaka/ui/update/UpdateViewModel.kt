@@ -30,6 +30,9 @@ class UpdateViewModel @Inject constructor(
     val hasToken: StateFlow<Boolean> = settings.updateToken.map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val receivePreviews: StateFlow<Boolean> = settings.receivePreviews
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Whether Android already lets this app install apps; read when the button is pressed, so it is never stale. */
     fun canInstall(): Boolean = installer.canInstall()
 
@@ -42,6 +45,14 @@ class UpdateViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { settings.setUpdateToken(value) }
             if (value.isNotBlank()) manager.check(manual = true)
+        }
+    }
+
+    /** 「テスト版を受け取る」; turning it on checks right away. */
+    fun setReceivePreviews(enabled: Boolean) {
+        viewModelScope.launch {
+            runCatching { settings.setReceivePreviews(enabled) }
+            if (enabled) manager.check(manual = true)
         }
     }
 

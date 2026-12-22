@@ -355,6 +355,8 @@
     <string name="update_token_set">設定済み</string>
     <string name="update_token_not_set">未設定（なしで確認します）</string>
     <string name="update_token_remove">トークンを削除</string>
+    <string name="update_previews">テスト版を受け取る</string>
+    <string name="update_previews_note">開発中の版を受け取ります。不安定なことがあります（開発者向け）</string>
     <string name="update_check">更新を確認</string>
     <string name="update_checking">確認中…</string>
     <string name="update_up_to_date">最新の版です</string>

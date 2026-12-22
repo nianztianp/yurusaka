@@ -45,6 +45,47 @@ class GithubReleaseApiTest {
          "assets":[{"id":11,"name":"notes.txt","size":3},{"id":42,"name":"yurusaka-0.3.6.apk","size":4,"state":"uploaded"}]}
     """.trimIndent()
 
+    private fun rel(tag: String, draft: Boolean = false, apk: Boolean = true) =
+        """{"tag_name":"$tag","body":"n $tag","draft":$draft,"prerelease":${tag.contains("-dev")},"assets":[""" +
+            (if (apk) """{"id":${tag.hashCode().toLong() and 0xffff},"name":"yurusaka-$tag.apk","size":4,"state":"uploaded"}""" else "") + "]}"
+
+    @Test
+    fun `with previews the highest version wins, skipping drafts, releases without an apk and odd tags`() = runBlocking {
+        respond(
+            "[" + listOf(
+                rel("v0.3.0-dev.9"), rel("v0.3.0-dev.10"), rel("v0.3.1-dev.1", draft = true), rel("v0.3.2-dev.1", apk = false),
+                rel("nightly"), rel("v0.2.1"),
+            ).joinToString(",") + "]",
+        )
+        val info = api.latest("tok", includePreviews = true)
+        assertEquals("v0.3.0-dev.10", info.tag)
+        assertEquals("0.3.0-dev.10", info.versionName)
+        val request = server.takeRequest()
+        assertEquals("/repos/owner/repo/releases", request.url.encodedPath)
+        assertEquals("30", request.url.queryParameter("per_page"))
+    }
+
+    @Test
+    fun `with previews a stable release beats its own preview`() = runBlocking {
+        respond("[" + listOf(rel("v0.3.0-dev.12"), rel("v0.3.0"), rel("v0.2.9")).joinToString(",") + "]")
+        assertEquals("0.3.0", api.latest("", includePreviews = true).versionName)
+    }
+
+    @Test
+    fun `with previews an empty or unusable list is NO_RELEASE`() {
+        respond("[]")
+        assertEquals(UpdateException.Kind.NO_RELEASE, assertThrows(UpdateException::class.java) { runBlocking { api.latest("", true) } }.kind)
+        respond("[" + rel("v0.3.0", draft = true) + "]")
+        assertEquals(UpdateException.Kind.NO_RELEASE, assertThrows(UpdateException::class.java) { runBlocking { api.latest("", true) } }.kind)
+    }
+
+    @Test
+    fun `without previews the latest endpoint is still used`() = runBlocking {
+        respond(release)
+        api.latest("")
+        assertEquals("/repos/owner/repo/releases/latest", server.takeRequest().url.encodedPath)
+    }
+
     @Test
     fun `latest reads the version and picks the apk asset`() = runBlocking {
         respond(release)

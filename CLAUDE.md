@@ -51,6 +51,13 @@ Bump `versionName` in `app/build.gradle.kts` (versionCode is derived) and merge 
 builds, signs (repository secrets) and publishes the GitHub Release that the in-app updater installs. Work goes through
 a branch and a pull request; CI (`ci.yml`) must pass.
 
+**Test channel:** `develop` is the integration branch and PRs target it. Every push to `develop` builds a signed APK
+and publishes a GitHub **pre-release** `v<x.y.z>-dev.<run>` (`.github/workflows/preview.yml`; only the newest 5 are
+kept). Only phones with 設定 → アプリの更新 → 「テスト版を受け取る」 on are offered them; public users stay on stable.
+The first PR into `develop` after a stable release bumps `versionName` (preview CI fails while `v<versionName>` is
+already a stable release). A stable release = PR `develop` → `main` with the final `versionName`; `release.yml` then
+publishes it. Previews and the final share one `versionCode`; the updater orders them by name (`VersionOrder`).
+
 ## Read when relevant
 
 - `docs/ARCHITECTURE.md`: before adding a screen, repository, table or DAO, touching keys or storage, or moving logic between layers.
@@ -64,4 +71,4 @@ a branch and a pull request; CI (`ci.yml`) must pass.
 ## Picking the next task
 
 Open GitHub issues are the backlog. Roadmap issue #24 gives the order: take the first unchecked item without the
-`needs-decision` label, one issue per PR with `Closes #N` in the PR description, then tick it in the roadmap checklist.
+`needs-decision` label, one issue per PR (into `develop`) with `Closes #N` in the PR description, then tick it in the roadmap checklist.

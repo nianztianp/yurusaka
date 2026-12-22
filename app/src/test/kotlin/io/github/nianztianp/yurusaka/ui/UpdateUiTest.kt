@@ -1,6 +1,7 @@
 package io.github.nianztianp.yurusaka.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.nianztianp.yurusaka.data.update.ReleaseInfo
@@ -82,5 +83,22 @@ class UpdateUiTest {
         rule.onNodeWithText("更新を確認").performClick()
         rule.onNodeWithText("更新する").performClick()
         assertEquals(listOf("check", "install"), events)
+    }
+
+    @Test fun `the previews switch shows its note and reports changes`() {
+        var on = false
+        rule.setContent {
+            YurusakaTheme {
+                UpdateSectionContent(
+                    state = UpdateState.Idle, hasToken = false, receivePreviews = on,
+                    onReceivePreviewsChange = { on = it; events += "previews:$it" },
+                    onSaveToken = {}, onRemoveToken = {}, onCheck = {}, onInstall = {},
+                )
+            }
+        }
+        rule.onNodeWithText("テスト版を受け取る").assertExists()
+        rule.onNodeWithText("開発中の版を受け取ります。不安定なことがあります（開発者向け）").assertExists()
+        rule.onNodeWithTag("update_previews").performClick()
+        assertEquals(listOf("previews:true"), events)
     }
 }

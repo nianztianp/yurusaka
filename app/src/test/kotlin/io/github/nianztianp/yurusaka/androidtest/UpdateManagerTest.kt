@@ -122,6 +122,36 @@ class UpdateManagerTest {
         assertEquals(UpdateState.Failed(UpdateError.UNAUTHORIZED), await { it is UpdateState.Failed })
     }
 
+    @Test
+    fun `a preview is offered only when previews are on, and only above the installed version`() = runBlocking {
+        // previews off: releases/latest, nothing newer
+        enqueueRelease("v0.3.5")
+        manager.check(manual = true)
+        await { it == UpdateState.UpToDate }
+        server.takeRequest(10, java.util.concurrent.TimeUnit.SECONDS)
+        server.takeRequest(10, java.util.concurrent.TimeUnit.SECONDS)
+        settings.setReceivePreviews(true)
+        server.enqueue(MockResponse.Builder().body("[" + release("v0.3.6-dev.2") + "," + release("v0.3.5") + "]").build())
+        manager.check(manual = true)
+        val state = await { it is UpdateState.Available } as UpdateState.Available
+        assertEquals("0.3.6-dev.2", state.release.versionName)
+        assertEquals("/releases", server.takeRequest(10, java.util.concurrent.TimeUnit.SECONDS)!!.url.encodedPath.substringAfter("owner/repo"))
+    }
+
+    @Test
+    fun `a final release is offered to a preview of the same version with an equal version code`() = runBlocking {
+        val previewApp = AppVersion("io.github.nianztianp.yurusaka", "0.3.6-dev.2", 9)
+        val api = GithubReleaseApi(OkHttpClient(), ApiJson.instance, server.url("/"), "owner/repo")
+        val m = UpdateManager(api, settings, installer, previewApp, scope)
+        enqueueRelease("v0.3.6")
+        m.check(manual = true)
+        withTimeout(10_000) { m.state.first { it is UpdateState.Available } }
+        server.enqueue(MockResponse.Builder().body(okio.Buffer().write(byteArrayOf(1, 2, 3))).build())
+        m.downloadAndInstall()
+        withTimeout(10_000) { m.state.first { it is UpdateState.Installing } } // installer reports versionCode 9 = installed
+        Unit
+    }
+
     private suspend fun offerAndDownload(apkBytes: ByteArray = byteArrayOf(1, 2, 3)) {
         settings.setUpdateToken("tok")
         enqueueRelease("v0.3.6")

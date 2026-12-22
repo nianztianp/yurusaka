@@ -45,6 +45,13 @@ class SettingsRepository @Inject constructor(
         store.edit { p -> if (clean.isEmpty()) p.remove(UPDATE_TOKEN) else p[UPDATE_TOKEN] = cipher.encrypt(clean) }
     }
 
+    /** 設定 → アプリの更新 「テスト版を受け取る」: the updater also offers pre-releases from `develop`. Off by default. */
+    val receivePreviews: Flow<Boolean> = safeData(store).map { it[RECEIVE_PREVIEWS] ?: false }.distinctUntilChanged()
+
+    suspend fun setReceivePreviews(enabled: Boolean) {
+        store.edit { it[RECEIVE_PREVIEWS] = enabled }
+    }
+
     val trafficEnabled: Flow<Boolean> = safeData(store).map { it[TRAFFIC] ?: false }
 
     /** The first-run setup was finished (or skipped) once; it is not shown again on start. */
@@ -82,6 +89,7 @@ class SettingsRepository @Inject constructor(
         val GOOGLE_KEY = stringPreferencesKey("enc_override_google_api_key")
         val VALHALLA_URL = stringPreferencesKey("enc_override_valhalla_url")
         val UPDATE_TOKEN = stringPreferencesKey("enc_update_github_token")
+        val RECEIVE_PREVIEWS = booleanPreferencesKey("update_receive_previews")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
         val TRAFFIC = booleanPreferencesKey("map_traffic_enabled")
     }

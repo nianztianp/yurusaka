@@ -11,7 +11,7 @@
 ## Pull request
 
 1. Issue で相談してから大きな変更を始めてください。
-2. `main` から branch を作り、小さくまとまった PR にしてください。
+2. `develop` から branch を作り（PR の宛先も `develop`。`main` は公開版用）、小さくまとまった PR にしてください。
 3. `./gradlew testDebugUnitTest assembleDebug` が通ること（CI でも動きます）。
    コードの地図は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（構成・保存のルール）、[docs/UI.md](docs/UI.md)（画面・戻る操作）、[docs/ROUTE_SEARCH.md](docs/ROUTE_SEARCH.md)（ルート沿いで探す）にあります。
 4. 守ること（[CLAUDE.md](CLAUDE.md) にもあります）:
