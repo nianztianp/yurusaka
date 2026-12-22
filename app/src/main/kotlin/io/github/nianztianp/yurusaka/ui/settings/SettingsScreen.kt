@@ -190,6 +190,9 @@ fun SettingsContent(
                                         WalkAvoid.DEFAULT -> R.string.walk_avoid_default
                                         WalkAvoid.STEEP -> R.string.walk_avoid_steep
                                         WalkAvoid.ALL -> R.string.walk_avoid_all
+                                        WalkAvoid.WHEELCHAIR -> R.string.walk_avoid_wheelchair
+                                        WalkAvoid.STROLLER -> R.string.walk_avoid_stroller
+                                        WalkAvoid.ELDERLY -> R.string.walk_avoid_elderly
                                     },
                                 ),
                             )
@@ -198,6 +201,26 @@ fun SettingsContent(
                 }
             }
             Text(stringResource(R.string.settings_walk_avoid_note), style = MaterialTheme.typography.bodySmall)
+            // 歩き方 presets: what the limits are, and what the app cannot see (steps, curbs, width).
+            state.walkAvoid.limits?.let {
+                Text(
+                    stringResource(
+                        when (state.walkAvoid) {
+                            WalkAvoid.WHEELCHAIR -> R.string.settings_walk_preset_wheelchair
+                            WalkAvoid.STROLLER -> R.string.settings_walk_preset_stroller
+                            else -> R.string.settings_walk_preset_elderly
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("walk_preset_note"),
+                )
+                Text(
+                    stringResource(R.string.settings_walk_preset_disclaimer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("walk_preset_disclaimer"),
+                )
+            }
 
             // 「この坂を迂回」 card: how much extra walking the owner accepts to avoid a red slope.
             MinutesStepper(
