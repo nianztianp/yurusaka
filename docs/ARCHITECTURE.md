@@ -30,7 +30,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `core/route` | `RouteRequestHandler` (hook for route requests per tab), `TripKey`, time helpers |
 | `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`, the Tobler time model `SlopePace`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskVoice`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
 | `core/route/along` | 「ルート沿いで探す」 pure logic: `DetourLevel`, `DetourMath` / `DetourEstimate`, `AlongCandidates` / `AlongRanking`, `PolylineSimplifier`, `KeywordSet`, `StopOrdering` / `ViaStop`, `RouteSlicer`, `AlongStaleness` |
-| `core/update` | Version-name comparison for the updater |
+| `core/update` | Version-name comparison for the updater (`VersionOrder`: stable and `-dev.N`) |
 | `data/google` | Places (New) and Routes (walking) REST clients, field masks, session tokens, API-key headers, mappers, `PlaceResolver` |
 | `data/valhalla` | Optional Valhalla (OpenStreetMap) walking client and mapper |
 | `data/elevation` | `GsiElevation`: 国土地理院 elevation tiles (PNG) to heights, disk and memory cache; binds `core/route/walk/ElevationSource` |
@@ -163,6 +163,14 @@ goal and time (`MapsHandoffs`, `YahooHandoffs`). Do not add a transit API or tra
 `UpdateManager` reads the latest GitHub Release of this repository (anonymously, the repository is public), compares the
 version names (`core/update/VersionName`), downloads the APK and installs it through `ApkInstaller` (設定 →
 アプリの更新). A build with another signature cannot be installed over the official one.
+
+Test channel: pushes to `develop` publish pre-releases `v<x.y.z>-dev.N` (`preview.yml`, built with
+`-PversionSuffix=-dev.N`, so `BuildConfig.VERSION_NAME` is `x.y.z-dev.N` while `versionCode` is that of `x.y.z`).
+With the setting `receivePreviews` (設定 → アプリの更新 → 「テスト版を受け取る」, off by default)
+`GithubReleaseApi` lists the 30 newest releases and picks the highest by `core/update/VersionOrder` (`-dev.N` is below
+the same `x.y.z`); off, it uses `releases/latest` (stable only). `UpdateManager` offers a release only if
+`VersionOrder.isNewer` it than the installed name, so the check works for equal version codes. Installed
+`0.3.0-dev.7` with previews off and stable `0.2.1` published: nothing is offered (turn previews on, or install by hand).
 
 ## Tests
 

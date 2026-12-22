@@ -55,8 +55,13 @@ android {
         applicationId = "io.github.nianztianp.yurusaka"
         minSdk = 33
         targetSdk = 36
-        // Shipping a version = bump versionName (x.y.z) and merge to main; versionCode is derived from it.
-        versionName = "0.2.0"
+        // Shipping a version = bump versionName (x.y.z) and merge to main; versionCode is derived from x.y.z only.
+        // CI previews (.github/workflows/preview.yml) pass -PversionSuffix=-dev.N: the installed name becomes
+        // `x.y.z-dev.N` (versionNameSuffix is appended to versionName, so BuildConfig and the manifest carry it),
+        // while versionCode stays that of x.y.z. A preview and the final x.y.z therefore share a versionCode, which
+        // Android accepts for an update; the updater orders them by name (core/update/VersionOrder).
+        versionName = "0.2.1"
+        versionNameSuffix = (findProperty("versionSuffix") as String?).orEmpty().trim()
         versionCode = versionName!!.split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it.getOrElse(2) { 0 } }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

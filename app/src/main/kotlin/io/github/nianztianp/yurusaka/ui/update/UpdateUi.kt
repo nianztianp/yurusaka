@@ -14,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -154,10 +156,13 @@ private const val NOTES_MAX = 600
 fun UpdateSection(viewModel: UpdateViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hasToken by viewModel.hasToken.collectAsStateWithLifecycle()
+    val receivePreviews by viewModel.receivePreviews.collectAsStateWithLifecycle()
     val context = LocalContext.current
     UpdateSectionContent(
         state = state,
         hasToken = hasToken,
+        receivePreviews = receivePreviews,
+        onReceivePreviewsChange = viewModel::setReceivePreviews,
         onSaveToken = viewModel::saveToken,
         onRemoveToken = viewModel::removeToken,
         onCheck = viewModel::check,
@@ -169,6 +174,8 @@ fun UpdateSection(viewModel: UpdateViewModel = hiltViewModel()) {
 fun UpdateSectionContent(
     state: UpdateState,
     hasToken: Boolean,
+    receivePreviews: Boolean = false,
+    onReceivePreviewsChange: (Boolean) -> Unit = {},
     onSaveToken: (String) -> Unit,
     onRemoveToken: () -> Unit,
     onCheck: () -> Unit,
@@ -198,6 +205,14 @@ fun UpdateSectionContent(
                 Text(stringResource(R.string.settings_key_save))
             }
             OutlinedButton(onClick = onRemoveToken, enabled = hasToken) { Text(stringResource(R.string.update_token_remove)) }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.update_previews))
+                Text(stringResource(R.string.update_previews_note), style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = receivePreviews, onCheckedChange = onReceivePreviewsChange, modifier = Modifier.testTag("update_previews"))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

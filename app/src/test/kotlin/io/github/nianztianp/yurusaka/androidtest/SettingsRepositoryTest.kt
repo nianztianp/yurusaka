@@ -47,6 +47,16 @@ class SettingsRepositoryTest {
     fun tearDown() = scope.cancel()
 
     @Test
+    fun receivePreviewsIsOffByDefaultAndPersists() = runBlocking {
+        val r = repo()
+        assertFalse(withTimeout(5_000) { r.receivePreviews.first() })
+        r.setReceivePreviews(true)
+        assertTrue(withTimeout(5_000) { r.receivePreviews.first() })
+        r.setReceivePreviews(false)
+        assertFalse(withTimeout(5_000) { r.receivePreviews.first() })
+    }
+
+    @Test
     fun overridesRoundTripButAreNeverOnDiskInPlainText() = runBlocking {
         val repo = repo()
         repo.setKeyOverride(ApiKeyField.GOOGLE_MAPS, "AIzaPlainTextKey123")

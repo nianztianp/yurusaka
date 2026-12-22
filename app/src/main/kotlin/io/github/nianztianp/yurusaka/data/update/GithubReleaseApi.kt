@@ -1,6 +1,7 @@
 package io.github.nianztianp.yurusaka.data.update
 
 import io.github.nianztianp.yurusaka.core.update.VersionName
+import io.github.nianztianp.yurusaka.core.update.VersionOrder
 import io.github.nianztianp.yurusaka.data.google.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -44,24 +45,43 @@ class GithubReleaseApi(
     private val baseUrl: HttpUrl,
     private val repository: String = REPOSITORY,
 ) {
-    /** The latest published (non-draft, non-prerelease) release and its APK. */
-    suspend fun latest(token: String): ReleaseInfo {
-        val request = base("repos/$repository/releases/latest", token).header("Accept", ACCEPT_JSON).build()
+    /**
+     * The release the updater offers. [includePreviews] off: GitHub's latest published (non-draft, non-prerelease)
+     * release, as before. On: the highest of the 30 newest releases by [VersionOrder] (stable `0.3.0` beats its own
+     * `0.3.0-dev.N`), skipping drafts, releases without an APK and tags that are not versions.
+     */
+    suspend fun latest(token: String, includePreviews: Boolean = false): ReleaseInfo {
+        val request = if (includePreviews) {
+            base("repos/$repository/releases", token).url(
+                baseUrl.newBuilder().addEncodedPathSegments("repos/$repository/releases")
+                    .addQueryParameter("per_page", LIST_SIZE.toString()).build(),
+            )
+        } else {
+            base("repos/$repository/releases/latest", token)
+        }.header("Accept", ACCEPT_JSON).build()
         client.newCall(request).await().use { response ->
             val text = response.body.string()
             if (response.code == 404) throw notFoundKind(token)
             if (!response.isSuccessful) throw failure(response.code)
-            val dto = try {
-                json.decodeFromString<ReleaseDto>(text)
+            try {
+                if (!includePreviews) return toInfo(json.decodeFromString<ReleaseDto>(text))
+                val best = json.decodeFromString<List<ReleaseDto>>(text)
+                    .filter { !it.draft && VersionOrder.parse(it.tagName) != null && it.apk() != null }
+                    .maxByOrNull { VersionOrder.parse(it.tagName)!! }
+                    ?: throw UpdateException(UpdateException.Kind.NO_RELEASE, "no release with an APK")
+                return toInfo(best)
             } catch (e: IllegalArgumentException) {
                 throw UpdateException(UpdateException.Kind.BAD_RESPONSE, e.message.orEmpty().take(160))
             }
-            val asset = dto.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) && it.state != "open" }
-                ?: throw UpdateException(UpdateException.Kind.NO_APK)
-            val version = VersionName.parse(dto.tagName)?.joinToString(".")
-                ?: throw UpdateException(UpdateException.Kind.BAD_RESPONSE, "tag ${dto.tagName}")
-            return ReleaseInfo(dto.tagName, version, asset.id, asset.name, asset.size, dto.body.orEmpty().trim())
         }
+    }
+
+    private fun toInfo(dto: ReleaseDto): ReleaseInfo {
+        val asset = dto.apk() ?: throw UpdateException(UpdateException.Kind.NO_APK)
+        val version = VersionOrder.parse(dto.tagName)?.toString()
+            ?: VersionName.parse(dto.tagName)?.joinToString(".")
+            ?: throw UpdateException(UpdateException.Kind.BAD_RESPONSE, "tag ${dto.tagName}")
+        return ReleaseInfo(dto.tagName, version, asset.id, asset.name, asset.size, dto.body.orEmpty().trim())
     }
 
     /**
@@ -104,7 +124,7 @@ class GithubReleaseApi(
     }
 
     /**
-     * `releases/latest` answers 404 both for "no release yet" and for "this token cannot see the repository" (a private
+     * `releases/latest` (and the list) answers 404 both for "no release yet" and for "this token cannot see the repository" (a private
      * repository hides itself). One more request tells them apart: the repository itself is readable → no release.
      */
     private suspend fun notFoundKind(token: String): UpdateException {
@@ -133,8 +153,11 @@ class GithubReleaseApi(
     private data class ReleaseDto(
         @SerialName("tag_name") val tagName: String = "",
         val body: String? = null,
+        val draft: Boolean = false,
         val assets: List<AssetDto> = emptyList(),
-    )
+    ) {
+        fun apk(): AssetDto? = assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) && it.state != "open" }
+    }
 
     @Serializable
     private data class AssetDto(val id: Long = 0, val name: String = "", val size: Long = 0, val state: String? = null)
@@ -144,6 +167,7 @@ class GithubReleaseApi(
         const val REPOSITORY = "nianztianp/yurusaka"
         const val DEFAULT_BASE_URL = "https://api.github.com/"
         private const val ACCEPT_JSON = "application/vnd.github+json"
+        private const val LIST_SIZE = 30
         private const val BUFFER_BYTES = 64 * 1024
     }
 }

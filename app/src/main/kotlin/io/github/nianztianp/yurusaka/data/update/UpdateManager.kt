@@ -1,6 +1,6 @@
 package io.github.nianztianp.yurusaka.data.update
 
-import io.github.nianztianp.yurusaka.core.update.VersionName
+import io.github.nianztianp.yurusaka.core.update.VersionOrder
 import io.github.nianztianp.yurusaka.data.local.SettingsRepository
 import io.github.nianztianp.yurusaka.di.ApplicationScope
 import io.github.nianztianp.yurusaka.platform.update.ApkInstaller
@@ -90,8 +90,8 @@ class UpdateManager @Inject constructor(
             val token = settings.updateToken.first().trim()
             if (manual) _state.value = UpdateState.Checking
             try {
-                val release = api.latest(token)
-                if (VersionName.isNewer(release.versionName, app.name)) {
+                val release = api.latest(token, settings.receivePreviews.first())
+                if (VersionOrder.isNewer(release.versionName, app.name)) {
                     _promptDismissed.value = false
                     _state.value = UpdateState.Available(release)
                 } else {
@@ -129,7 +129,9 @@ class UpdateManager @Inject constructor(
                     }
                 }
                 val info = installer.inspect(apk)
-                if (info == null || info.packageName != app.applicationId || info.versionCode <= app.code) {
+                // Equal codes are fine: a test build `x.y.z-dev.N` and the final `x.y.z` share a versionCode, and the
+                // name comparison at check time already decided that this release is newer.
+                if (info == null || info.packageName != app.applicationId || info.versionCode < app.code) {
                     apk.delete()
                     _state.value = UpdateState.Failed(UpdateError.BAD_APK, release)
                     return@launch
