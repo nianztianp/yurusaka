@@ -57,4 +57,44 @@ class BriskSettingsStoreTest {
         repo.setBriskGoalPercent(95)
         assertEquals(BriskSettings.MAX_GOAL_PERCENT, repo.brisk.first().goalPercent)
     }
+
+    @Test fun noProfileLeavesTheGoalAtThirty() = withRepo { repo ->
+        assertEquals(io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile(), repo.walkingProfile.first())
+        assertEquals(30, repo.brisk.first().goalPercent)
+        repo.setProfileSex(io.github.nianztianp.yurusaka.core.route.walk.ProfileSex.FEMALE) // no age: still nothing to seed
+        assertEquals(30, repo.brisk.first().goalPercent)
+    }
+
+    @Test fun profileRoundTripSeedsTheGoalAndDeleteRestoresIt() = withRepo { repo ->
+        val sex = io.github.nianztianp.yurusaka.core.route.walk.ProfileSex.MALE
+        repo.setProfileAge(45)
+        repo.setProfileSex(sex)
+        repo.setProfileHeight(172)
+        assertEquals(io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile(45, sex, 172), repo.walkingProfile.first())
+        assertEquals(20, repo.brisk.first().goalPercent) // seeded from the age
+        repo.setProfileAge(80)
+        assertEquals(10, repo.brisk.first().goalPercent)
+        repo.setProfileAge(null)
+        assertEquals(30, repo.brisk.first().goalPercent)
+        repo.setProfileAge(45)
+        repo.clearWalkingProfile()
+        assertEquals(io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile(), repo.walkingProfile.first())
+        assertEquals(BriskSettings(), repo.brisk.first()) // exactly the defaults again
+    }
+
+    @Test fun aGoalTheUserSetBeatsTheSeededOne() = withRepo { repo ->
+        repo.setProfileAge(25)
+        assertEquals(25, repo.brisk.first().goalPercent)
+        repo.setBriskGoalPercent(40)
+        assertEquals(40, repo.brisk.first().goalPercent)
+        repo.clearWalkingProfile()
+        assertEquals(40, repo.brisk.first().goalPercent) // an explicit choice stays
+    }
+
+    @Test fun profileValuesAreClamped() = withRepo { repo ->
+        repo.setProfileAge(3)
+        repo.setProfileHeight(999)
+        assertEquals(10, repo.walkingProfile.first().age)
+        assertEquals(220, repo.walkingProfile.first().heightCm)
+    }
 }

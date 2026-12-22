@@ -49,7 +49,7 @@ class ResourcesPolicyTest {
         val strings = parse(File(res, "values/strings.xml")).getElementsByTagName("string")
         val japanese = Regex("[\\u3040-\\u30FF\\u4E00-\\u9FFF]")
         // Units and the like that read the same in Japanese; everything else needs kana / kanji.
-        val allowedTokens = setOf("OK", "m", "km", "ms")
+        val allowedTokens = setOf("OK", "m", "km", "ms", "cm")
         val placeholder = Regex("%\\d\\$[sd]")
         fun symbolic(text: String) = text.replace(placeholder, " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
             .all { token -> token in allowedTokens || token.none { it.isLetter() } }

@@ -7,9 +7,13 @@ import io.github.nianztianp.yurusaka.BuildConfig
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskSettings
 import io.github.nianztianp.yurusaka.core.route.walk.HillDetour
+import io.github.nianztianp.yurusaka.core.route.walk.ProfileSex
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingTargets
 import io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid
 import io.github.nianztianp.yurusaka.data.local.ApiKeyField
 import io.github.nianztianp.yurusaka.data.local.ApiKeyProvider
+import io.github.nianztianp.yurusaka.data.local.BriskRecordRepository
 import io.github.nianztianp.yurusaka.data.local.KeySource
 import io.github.nianztianp.yurusaka.data.local.RouteSettingsRepository
 import io.github.nianztianp.yurusaka.data.local.SettingsRepository
@@ -36,6 +40,10 @@ data class SettingsUiState(
     val longClimbMin: Int = HillDetour.DEFAULT_LONG_CLIMB_MIN,
     /** 快走 section. */
     val brisk: BriskSettings = BriskSettings(),
+    /** 「あなたについて」 (issue #8). Empty = no profile: nothing is seeded. */
+    val profile: WalkingProfile = WalkingProfile(),
+    /** 速く歩く目安 from the user's own タイム挑戦 history (5 or more reached), else null (the table is used). */
+    val adaptedFastMps: Double? = null,
     /** 電車・バスの提案: walks longer than this many minutes get the transit card. */
     val transitSuggestMin: Int = io.github.nianztianp.yurusaka.core.route.walk.TransitSuggest.DEFAULT_MIN,
     val versionName: String = "",
@@ -57,6 +65,10 @@ class SettingsActions(
     val setBriskGoal: (Int) -> Unit = {},
     val setBriskVibrate: (Boolean) -> Unit = {},
     val setBriskVoice: (Boolean) -> Unit = {},
+    val setProfileAge: (Int?) -> Unit = {},
+    val setProfileSex: (ProfileSex?) -> Unit = {},
+    val setProfileHeight: (Int?) -> Unit = {},
+    val clearProfile: () -> Unit = {},
     val setTransitSuggest: (Int) -> Unit = {},
     val loadCrashLog: suspend () -> String,
     val clearCrashLog: () -> Unit,
@@ -69,6 +81,7 @@ class SettingsViewModel @Inject constructor(
     private val route: RouteSettingsRepository,
     private val keys: ApiKeyProvider,
     private val crashLog: CrashLog,
+    private val briskRecords: BriskRecordRepository,
 ) : ViewModel() {
 
     private val hasCrashLog = MutableStateFlow(false)
@@ -84,6 +97,8 @@ class SettingsViewModel @Inject constructor(
         .combine(route.detourLimitMin) { s, v -> s.copy(detourLimitMin = v) }
         .combine(route.longClimbMin) { s, v -> s.copy(longClimbMin = v) }
         .combine(route.brisk) { s, v -> s.copy(brisk = v) }
+        .combine(route.walkingProfile) { s, p -> s.copy(profile = p) }
+        .combine(briskRecords.rawRecords) { s, r -> s.copy(adaptedFastMps = WalkingTargets.adaptedFastMps(s.profile, r)) }
         .combine(hasCrashLog) { s, crash -> s.copy(hasCrashLog = crash) }
         .combine(keySaveFailed) { s, failed -> s.copy(keySaveFailed = failed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
@@ -120,6 +135,10 @@ class SettingsViewModel @Inject constructor(
         setBriskGoal = { v -> viewModelScope.launch { route.setBriskGoalPercent(v) } },
         setBriskVibrate = { on -> viewModelScope.launch { route.setBriskVibrate(on) } },
         setBriskVoice = { on -> viewModelScope.launch { route.setBriskVoice(on) } },
+        setProfileAge = { v -> viewModelScope.launch { route.setProfileAge(v) } },
+        setProfileSex = { v -> viewModelScope.launch { route.setProfileSex(v) } },
+        setProfileHeight = { v -> viewModelScope.launch { route.setProfileHeight(v) } },
+        clearProfile = { viewModelScope.launch { route.clearWalkingProfile() } },
         setTransitSuggest = { v -> viewModelScope.launch { route.setTransitSuggestMin(v) } },
         loadCrashLog = { withContext(Dispatchers.IO) { crashLog.tail() } },
         clearCrashLog = {

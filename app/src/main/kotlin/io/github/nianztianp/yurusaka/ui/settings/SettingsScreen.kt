@@ -57,6 +57,9 @@ import io.github.nianztianp.yurusaka.R
 import io.github.nianztianp.yurusaka.platform.links.AppLinks
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskSettings
+import io.github.nianztianp.yurusaka.core.route.walk.ProfileSex
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingTargets
 import io.github.nianztianp.yurusaka.core.route.walk.HillDetour
 import io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid
 import io.github.nianztianp.yurusaka.data.local.ApiKeyField
@@ -268,6 +271,8 @@ fun SettingsContent(
                 Text(stringResource(R.string.settings_brisk_history))
             }
 
+            ProfileSection(state, actions)
+
             HorizontalDivider()
 
             // ---- data ----------------------------------------------------------------------------------
@@ -415,5 +420,94 @@ private fun MinutesStepper(
         OutlinedButton(onClick = { onChange(value - step) }, enabled = value > min, modifier = Modifier.testTag("${tag}_minus")) { Text("−") }
         Text(stringResource(valueRes, value), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("${tag}_value"))
         OutlinedButton(onClick = { onChange(value + step) }, enabled = value < max, modifier = Modifier.testTag("${tag}_plus")) { Text("+") }
+    }
+}
+
+
+private const val DEFAULT_PROFILE_AGE = 45
+private const val DEFAULT_PROFILE_HEIGHT_CM = 165
+
+/** 「あなたについて」 (issue #8): optional age / sex / height that only seed the 快走 defaults; 削除 forgets them. */
+@Composable
+private fun ProfileSection(state: SettingsUiState, actions: SettingsActions) {
+    val p = state.profile
+    Text(stringResource(R.string.settings_profile_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text(stringResource(R.string.settings_profile_privacy), style = MaterialTheme.typography.bodySmall)
+    OptionalStepper(
+        title = R.string.settings_profile_age, value = p.age, default = DEFAULT_PROFILE_AGE,
+        min = WalkingProfile.MIN_AGE, max = WalkingProfile.MAX_AGE, step = 1, tag = "profile_age",
+        valueRes = R.string.settings_profile_age_value, onChange = actions.setProfileAge,
+    )
+    Text(stringResource(R.string.settings_profile_sex), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(ProfileSex.MALE, R.string.settings_profile_sex_male, "profile_sex_male"),
+            Triple(ProfileSex.FEMALE, R.string.settings_profile_sex_female, "profile_sex_female"),
+            Triple(null, R.string.settings_profile_sex_skip, "profile_sex_skip"),
+        ).forEach { (sex, label, tag) ->
+            FilterChip(
+                selected = p.sex == sex,
+                onClick = { actions.setProfileSex(sex) },
+                label = { Text(stringResource(label)) },
+                modifier = Modifier.testTag(tag),
+            )
+        }
+    }
+    OptionalStepper(
+        title = R.string.settings_profile_height, value = p.heightCm, default = DEFAULT_PROFILE_HEIGHT_CM,
+        min = WalkingProfile.MIN_HEIGHT_CM, max = WalkingProfile.MAX_HEIGHT_CM, step = 1, tag = "profile_height",
+        valueRes = R.string.settings_profile_height_value, onChange = actions.setProfileHeight,
+    )
+    val age = p.age
+    if (age != null) {
+        val fast = state.adaptedFastMps ?: WalkingTargets.fastMps(age, p.sex)
+        Text(
+            stringResource(R.string.settings_profile_fast, "%.1f".format(java.util.Locale.US, WalkingTargets.kmh(fast))),
+            modifier = Modifier.testTag("profile_fast"),
+        )
+        Text(
+            stringResource(R.string.settings_profile_slow, "%.1f".format(java.util.Locale.US, WalkingTargets.kmh(WalkingTargets.slowMps(age, p.sex)))),
+            modifier = Modifier.testTag("profile_slow"),
+        )
+        Text(
+            stringResource(R.string.settings_profile_goal, WalkingTargets.defaultGoalPercent(age, p.sex)),
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("profile_goal"),
+        )
+        if (state.adaptedFastMps != null) {
+            Text(
+                stringResource(R.string.settings_profile_history, "%.1f".format(java.util.Locale.US, WalkingTargets.kmh(state.adaptedFastMps))),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("profile_history"),
+            )
+        }
+    }
+    Text(stringResource(R.string.settings_profile_estimate), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.settings_profile_talk_test), style = MaterialTheme.typography.bodySmall)
+    if (!p.isEmpty) {
+        OutlinedButton(onClick = actions.clearProfile, modifier = Modifier.fillMaxWidth().testTag("profile_delete")) {
+            Text(stringResource(R.string.settings_profile_delete))
+        }
+    }
+}
+
+/** A stepper whose value may be unset ([value] null shows 未設定; the first tap of either button sets [default]). */
+@Composable
+private fun OptionalStepper(
+    @androidx.annotation.StringRes title: Int, value: Int?, default: Int, min: Int, max: Int, step: Int, tag: String,
+    @androidx.annotation.StringRes valueRes: Int, onChange: (Int?) -> Unit,
+) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(
+            onClick = { onChange(if (value == null) default else value - step) },
+            enabled = value == null || value > min, modifier = Modifier.testTag("${tag}_minus"),
+        ) { Text("−") }
+        Text(
+            if (value == null) stringResource(R.string.settings_profile_unset) else stringResource(valueRes, value),
+            style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("${tag}_value"),
+        )
+        OutlinedButton(
+            onClick = { onChange(if (value == null) default else value + step) },
+            enabled = value == null || value < max, modifier = Modifier.testTag("${tag}_plus"),
+        ) { Text("+") }
     }
 }

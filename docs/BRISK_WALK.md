@@ -237,6 +237,33 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
     asks for a pace 10–50 % above Google's walking time for the whole route, so it is brisk walking throughout. Time on red / purple slope
     stretches (paced freely) is included because it is not stored; the card's hint says タイム挑戦 counts in full.
 
+## Profile and target speeds (issue #8)
+
+Optional 設定 → 快走 → 「あなたについて（任意）」: 年齢 (10–99), 性別 (男性 / 女性 / 答えない), 身長 (100–220 cm). Local only (DataStore keys
+`profile_age`, `profile_sex`, `profile_height`; no Room change), never sent anywhere, not in the JSON backup file (settings are not part
+of it) and not in Android backup (`allowBackup=false`, everything excluded). 「削除」 removes all three. Only the age changes behaviour;
+the height is stored for a later cadence hint and is unused. **Without an age nothing changes: every number is as before.**
+
+* Code: pure `core/route/walk/WalkingProfile.kt` (`WalkingProfile`, `ProfileSex`, `WalkingTargets`; tests `WalkingProfileTest`),
+  `RouteSettingsRepository.walkingProfile` + setters, `ProfileSection` in `SettingsScreen`.
+* **Table**: Bohannon & Andrews 2011 comfortable speed by decade and sex, linear interpolation between decade midpoints (25, 35, … 75, 90),
+  flat outside; sex skipped = average of both columns. Maximum speed: Bohannon 1997 (20s–70s, the 70s value is held beyond).
+  Cells come from a secondary site and are **not checked against the papers**; Western laboratory data, Japanese older adults may be slower.
+* **Heuristics (untuned, not published; named constants in `WalkingTargets`)**: 速く歩く目安 = 1.25 × comfortable (1.15 × under 40),
+  clamped to 1.1–1.9 m/s; ゆっくり歩く目安 = 0.7 × comfortable; タイム挑戦 default percent 25 (< 40) / 20 (40–64) / 15 (65–74) / 10 (75+),
+  capped so that an assumed Google speed of 1.3 m/s ÷ (1 − percent) stays within 0.8 × the age's maximum speed (rounded down to a multiple of 5,
+  then clamped to the setting's 10–50 %, so the floor wins). All need tuning on the phone.
+* **What it seeds**: (1) the タイム挑戦 goal percent, only while the user has not set one (`brisk_goal_percent` absent): the repository
+  returns the seeded value instead of 30; once the user presses − / + their value is stored and stays, also after 「削除」. (2) The pace
+  guidance shown in the profile block (速く / ゆっくり km/h). The Tobler model and the タイム挑戦 maths still scale by Google's time and are
+  not changed (they never used a user flat speed).
+* **History**: with at least 5 reached タイム挑戦 (not ended early; newest 10 used) the median `avgMPerMin` replaces the table value of 速く歩く目安
+  (clamped 1.1–1.9 m/s); from age 65 it is never above the table value (it may lower it). Shown as an extra line; it does not change the goal
+  percent. Whole-route averages include slopes and stops, so it is rough.
+* Texts say the numbers are averages-based estimates, to keep a "talk test" intensity and to ask a doctor with a heart condition first.
+* Not built: a one-time prompt at first use of 快走 (the block is in 設定 only), a cadence hint from the height, applying the pace to the
+  interval cues.
+
 ## Limits and not verified
 
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.
