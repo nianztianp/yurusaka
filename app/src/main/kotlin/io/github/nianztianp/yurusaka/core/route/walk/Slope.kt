@@ -122,6 +122,8 @@ object Slope {
             spans = (upSpans + steepSpans).sortedWith(compareBy({ it.fromM }, { it.level })),
             steepestPercent = (steepest * 100).roundToInt(),
             downSpans = downSpans,
+            sampleAlongM = alongM.toList(),
+            sampleGrades = grades.toList(),
         )
     }
 

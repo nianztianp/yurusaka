@@ -32,6 +32,14 @@ data class SlopeProfile(
      * from [spans] so nothing that counts or compares uphill stretches ever sees them.
      */
     val downSpans: List<SlopeSpan> = emptyList(),
+    /**
+     * Distances from the start of the 10 m samples the profile was made from, and the grade (rise / run over 30 m, smoothed
+     * heights) of each interval between two of them (`sampleGrades.size == sampleAlongM.size - 1`). The input of the slope time
+     * model ([io.github.nianztianp.yurusaka.core.route.walk.SlopeTime]); empty for a profile built without samples, which then
+     * uses the old constant rules. Memory only, like the profile.
+     */
+    val sampleAlongM: List<Double> = emptyList(),
+    val sampleGrades: List<Double> = emptyList(),
 ) {
     /** The first uphill stretch that ends after [alongM] (the one being walked or the next one). */
     fun nextUphill(alongM: Double): SlopeSpan? = spans.firstOrNull { it.level == SlopeLevel.UP && it.toM > alongM }

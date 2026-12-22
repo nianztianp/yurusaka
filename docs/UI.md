@@ -222,8 +222,9 @@ pure logic in `core/route/along/`, design in `ROUTE_SEARCH.md`.
   skipped during follow. Searches and opened places (`cameraCommands`) are user actions and still move it.
 * Banner (`FollowBanner.kt`): maneuver icon (Routes `maneuver`), instruction in `titleLarge`, at most 2 lines, shortened by
   `core/route/walk/WalkInstructionText` (drops 「…の表示」 signage and （交差点）, splits 「目的地は…」 into a small line shown within
-  100 m), then one small line 「N m先 · 残り N m · 約N分（H:mm着）」. The ETA is `WalkEta`: remaining metres at the Google
-  route's own pace (fallback 80 m/min), minutes rounded up, 「1分未満」 under 60 s, clock in JST; refreshed on each fix and
+  100 m), then one small line 「N m先 · 残り N m · 約N分（H:mm着）」. The ETA is `WalkEta`: the Google route's own time spread
+  along the line by Tobler's function (a hill ahead takes longer than its metres; `docs/HILLS.md`, "Tobler time model"; without
+  a profile remaining metres at the route's own pace, fallback 80 m/min), minutes rounded up, 「1分未満」 under 60 s, clock in JST; refreshed on each fix and
   every 30 s. 終了 stays, with the 「ルート沿いで探す」 icon button before it and the next-stop line.
 * Hints under the banner: 「▲ …先から急な上り坂」 / 「▲ 上り坂」 within `Slope.ANNOUNCE_AHEAD_M` (150 m), a small purple line for
   steep downhill within 100 m, the off-route warning, and 「© OpenStreetMap contributors · 経路」 on a Valhalla route.
@@ -240,7 +241,12 @@ pure logic in `core/route/along/`, design in `ROUTE_SEARCH.md`.
   Time bubbles 「13分 ↑4 m」 (`WalkTimeBubbles`) mark each walk option where it parts. Details: `HILLS.md`.
 * 快走 (`BRISK_WALK.md`): the walking card has 「🏃 快走」 (`brisk_open`) after 道案内を開始. It opens `BriskModeDialog` (two
   rows, last mode preselected, 開始 / キャンセル) and 開始 calls `RouteViewModel.startBrisk` (follow + timer). While it runs
-  the banner has one extra line (`BriskLine`). The result card (`BriskResultCard`) is the first branch of the bottom `when`
+  the banner has one extra line (`BriskLine`; 「⏱ 8:12 · 位置が取れていません（一時停止中）」 while the timer is paused for lack of
+  fixes) with a small ⏸ / ▶ button after it (`brisk_pause`, 一時停止 / 再開; paused: 「⏱ 8:12 · 一時停止中」). Starting a 快走 with
+  location permission also asks for the notification permission (once the system allows; denial: a Toast
+  `brisk_notice_no_notification`, the walk runs anyway) and starts the pocket-mode notification (BRISK_WALK.md "Pocket mode"); if
+  Android refuses the background service, a Toast `brisk_notice_no_background`. 終了 in the notification ends follow mode too, and
+  its tap opens the app on the running walk. The 快走 ends at the goal by its own rules (`ArrivalTracker`, BRISK_WALK.md "Arrival"); the banner's own arrival is unchanged. The result card (`BriskResultCard`) is the first branch of the bottom `when`
   (above the detour card, so it replaces the route sheet / strip); × and Back close it, and Back closes it before anything
   else (after the keyboard). Follow ending by any route (終了, arrival, tab change) shows it; a plain 道案内を開始 never does.
 * While a route is open (`request != null`) the search box and pinned chips are hidden; `GoogleMap.contentPadding` = panel

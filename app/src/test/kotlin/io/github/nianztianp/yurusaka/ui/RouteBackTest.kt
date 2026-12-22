@@ -111,8 +111,8 @@ class RouteBackTest {
 
     /**
      * Tapping a history row restores the saved request into the panel (mode, saved time, chosen pattern) and starts the
-     * search through the normal request path, the same as ここへ行く. No NAVITIME response is stored, so the results come
-     * from a new search. Without a NAVITIME key the search fails at once, which shows that it was requested.
+     * search through the normal request path, the same as ここへ行く. Route results are never stored, so they come from a
+     * new search. Without a Google key the search fails at once, which shows that it was requested.
      */
     @Test
     fun theHistoryButtonRestoresTheRequestAndStartsASearch() {

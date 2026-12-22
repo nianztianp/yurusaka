@@ -6,6 +6,7 @@ import io.github.nianztianp.yurusaka.core.model.SlopeProfile
 import io.github.nianztianp.yurusaka.core.model.SlopeSpan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** A walking route candidate as far as choosing goes: its time and, when the heights are known, its climb. */
@@ -20,17 +21,39 @@ data class WalkCandidate(
     val steepM: Int = 0,
     /** Steepest uphill grade in percent over the stretches (0 when unknown or none). */
     val steepestPercent: Int = 0,
+    /**
+     * [SlopeTime.effortFactor] of the profile (Tobler, uphill time weighted), or null when the profile has no samples: then
+     * [WalkChoice.effort] falls back to the old `minutes + climb / 4 m`.
+     */
+    val effortFactor: Double? = null,
 ) {
     /** Known to have no red stretch (unknown heights never qualify). */
     val noSteep: Boolean get() = ascentM != null && !hasSteep
 
     /** Known to have no orange or red stretch. */
     val noSlope: Boolean get() = ascentM != null && !hasUphill
+
+    companion object {
+        /** The candidate of a walk of [durationMin] with [slope] (null: heights unknown, nothing flagged). */
+        fun of(durationMin: Int, slope: SlopeProfile?): WalkCandidate {
+            val red = slope?.spans?.filter { it.level == SlopeLevel.STEEP_UP }.orEmpty()
+            val anyUp = slope?.spans?.isNotEmpty() == true
+            return WalkCandidate(
+                durationMin, slope?.ascentM,
+                hasSteep = red.isNotEmpty(),
+                hasUphill = anyUp,
+                steepM = red.sumOf { it.lengthM }.roundToInt(),
+                steepestPercent = if (anyUp) slope!!.steepestPercent else 0,
+                effortFactor = slope?.let { SlopeTime.effortFactor(it) },
+            )
+        }
+    }
 }
 
 /**
- * Picks the walking route to show first: the one with the least effort, where every [CLIMB_M_PER_MIN] metres of climb
- * count as one more minute of walking (a 4 m climb is about one storey and a half). A flatter route may take at most
+ * Picks the walking route to show first: the one with the least effort ([effort]: Google's minutes times the route's
+ * Tobler effort factor, [SlopeTime.effortFactor]; without height samples the old rule, every [CLIMB_M_PER_MIN] metres of
+ * climb count as one more minute of walking). A flatter route may take at most
  * [MAX_EXTRA_MIN] minutes and [MAX_EXTRA_RATIO] longer than the fastest, and must save at least [MIN_GAIN_MIN] of
  * effort, so small differences in the height data never change Google's own pick.
  */
@@ -51,7 +74,14 @@ object WalkChoice {
     /** Straight-line distance above which no detours are requested (each one is a billed Routes call). */
     const val DETOUR_MAX_TRIP_M = 4_000.0
 
-    fun effort(c: WalkCandidate): Double = c.durationMin + (c.ascentM ?: 0) / CLIMB_M_PER_MIN
+    /**
+     * Effort in flat-walking minutes: `minutes × effortFactor` (`docs/HILLS.md`, "Tobler time model"), or the fallback
+     * [legacyEffort] when the candidate has no factor (no height samples).
+     */
+    fun effort(c: WalkCandidate): Double = c.effortFactor?.let { c.durationMin * it } ?: legacyEffort(c)
+
+    /** The rule before the Tobler model (kept as the fallback): minutes + climb / [CLIMB_M_PER_MIN]. */
+    fun legacyEffort(c: WalkCandidate): Double = c.durationMin + (c.ascentM ?: 0) / CLIMB_M_PER_MIN
 
     /**
      * Index of the route to show first. [candidates]\[0] is Google's default; it stays when any climb is unknown.

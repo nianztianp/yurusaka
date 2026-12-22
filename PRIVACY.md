@@ -2,7 +2,7 @@
 
 # プライバシーポリシー（ゆる坂マップ）
 
-最終更新: 2026年12月2日
+最終更新: 2026年12月4日
 
 ゆる坂マップ（以下「本アプリ」）は、個人が開発し、ソースコードを公開しているアプリです。開発者はサーバーを持たず、
 **利用者の情報を集めません。**
@@ -40,9 +40,24 @@
 - Google: [Google プライバシーポリシー](https://policies.google.com/privacy)
 - 本アプリは Google マップの機能を含みます。その利用には [Google マップ / Google Earth 追加利用規約](https://maps.google.com/help/terms_maps/) が適用されます。
 
-## 4. 位置情報の権限
+## 4. 位置情報と端末の権限
 
-現在地の表示、現在地からのルート、道案内・快走のために使います。アプリが前面にあるときだけ使い、背景での取得はしません。
+位置情報は、現在地の表示、現在地からのルート、道案内・快走のために使います。アプリを開いて使っているときに取得します。
+バックグラウンドの位置情報の権限（「常に許可」）は求めません。
+
+快走の間だけは、画面を消したりポケットに入れたりしても時間・合図・到着の判定が続くように、
+**フォアグラウンドサービス**（位置情報）として動き、通知に経過時間と「一時停止・再開・終了」を表示します。
+快走を終えるとサービスは止まり、位置情報の取得も止まります。取得した位置は端末の中で計算に使うだけで、
+快走の記録には位置を保存しません（ルートの両端の名前だけ）。
+
+| 権限 | 使い道 |
+|---|---|
+| 位置情報（正確・おおよそ） | 現在地、道案内、快走 |
+| 通知 | 快走中の通知（許可しなくても快走は動きます） |
+| フォアグラウンドサービス（位置情報） | 快走中、画面を消しても計測を続ける |
+| スリープ防止（WAKE_LOCK） | 快走中の 1 秒ごとのタイマーと合図 |
+| バイブレーション | 快走の合図 |
+| アプリのインストール | 設定 → アプリの更新 |
 
 ## 5. 子どもの利用
 
@@ -62,7 +77,7 @@ GitHub の Issues: <https://github.com/nianztianp/yurusaka/issues>
 
 # Privacy policy (English summary)
 
-Last updated: 2 December 2026
+Last updated: 4 December 2026
 
 - The developer runs no server and **collects no data**. No account, ads, analytics or automatic crash reports.
 - Saved places, history, tabs, brisk-walk records, settings and your API key (encrypted with the Android Keystore) stay
@@ -73,5 +88,8 @@ Last updated: 2 December 2026
   食べログ pass the trip in the link.
 - The app includes Google Maps features; their use is subject to the [Google Maps/Google Earth Additional Terms of
   Service](https://maps.google.com/help/terms_maps/) and the [Google Privacy Policy](https://policies.google.com/privacy).
-- Location permission is used in the foreground only.
+- Location is used while you use the app; no background location permission is requested. During a brisk walk (快走)
+  only, a location foreground service with a notification keeps the timer, cues and arrival detection running with the
+  screen off; it stops when the walk ends. Other permissions: notifications (optional), wake lock (the walk's timer),
+  vibration, installing updates.
 - Contact: <https://github.com/nianztianp/yurusaka/issues>

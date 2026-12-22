@@ -4,6 +4,7 @@ import io.github.nianztianp.yurusaka.core.model.SlopeLevel
 import io.github.nianztianp.yurusaka.core.model.SlopeProfile
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** 快走 (`docs/BRISK_WALK.md`): the two exercise modes. */
@@ -26,6 +27,8 @@ data class BriskSettings(
     val slowMin: Int = DEFAULT_PHASE_MIN,
     val goalPercent: Int = DEFAULT_GOAL_PERCENT,
     val vibrate: Boolean = true,
+    /** 声で知らせる (TextToSpeech, ja-JP): off by default, independent of [vibrate] (`BriskVoice`). */
+    val voice: Boolean = false,
 ) {
     val fastSec: Int get() = clampPhaseMin(fastMin) * 60
     val slowSec: Int get() = clampPhaseMin(slowMin) * 60
@@ -86,29 +89,38 @@ class IntervalSchedule(val fastSec: Int, val slowSec: Int) {
     }
 }
 
-/** How demanding the target is on a stretch: [FREE] (steep up or down) has none and is left out of the judgement. */
+/**
+ * How a stretch is treated: [FREE] (steep up or down, red / purple) has no target and is left out of the judgement; [SOFT] (orange
+ * uphill) and [NORMAL] are paced (by Tobler's function when the profile has samples, see [TimeAttackPlan]).
+ */
 enum class PaceClass { NORMAL, SOFT, FREE }
 
 /**
  * タイム挑戦 pacing math. The target total is `googleSec × (1 − goal)`. Spread along the route:
- *  - [PaceClass.FREE] stretches (steep uphill = red, steep downhill = purple): no target; the plan gives them the plain Google pace as a
- *    nominal allowance only so that the headline target stays `googleSec × (1 − goal)`. Their real time is cut out of the judgement
- *    ([BriskSession] tracks it).
- *  - [PaceClass.SOFT] stretches (uphill = orange): pace slowed by half the goal against the normal target pace (`× (1 + goal / 2)`).
- *  - [PaceClass.NORMAL]: the pace that makes the three add up to the target total.
- * [counted] is the target time for the counted metres only; the allowance is not in it.
+ *  - [PaceClass.FREE] stretches (steep uphill = red, steep downhill = purple): no target; the plan gives them their share of the Google
+ *    time as a nominal allowance only so that the headline target stays `googleSec × (1 − goal)`. Their real time is cut out of the
+ *    judgement ([BriskSession] tracks it).
+ *  - Every other metre gets a target proportional to its weight: with height samples ([SlopeProfile.sampleGrades]) Tobler's time
+ *    factor of its grade ([Tobler.timeFactor]: about ×1.15 at +4 %, ×1.32 at +8 %, ×0.84 at −5 %), so the pace changes continuously
+ *    with the slope. Without samples (the fallback) the old classes: [PaceClass.SOFT] (orange) `× (1 + goal / 2)`, [PaceClass.NORMAL] × 1.
+ * The Google time is spread by the same weights (all 1 in the fallback) to price the allowance. [counted] is the target time for the
+ * counted metres only; the allowance is not in it.
  */
 class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, slope: SlopeProfile?) {
     private val starts: DoubleArray
     private val ends: DoubleArray
     private val classes: Array<PaceClass>
+    private val weights: DoubleArray // target seconds per metre = normalSecPerM × weight
     private val cum: DoubleArray // counted target seconds at the end of each piece
 
     /** The headline target in seconds: `googleSec × (1 − goal)`. */
     val targetTotalSec: Int = (googleSec * (1.0 - goal)).roundToInt()
 
-    /** Target pace of normal metres in seconds per metre. */
+    /** Target pace of flat (weight 1) metres in seconds per metre. */
     val normalSecPerM: Double
+
+    /** True when the pace follows Tobler's function (the profile has height samples). */
+    val continuous: Boolean = slope != null && slope.sampleGrades.isNotEmpty() && slope.sampleAlongM.size == slope.sampleGrades.size + 1
 
     init {
         val cuts = sortedSetOf(0.0, totalM.coerceAtLeast(0.0))
@@ -123,11 +135,13 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
                 cuts += a.coerceIn(0.0, totalM)
                 cuts += b.coerceIn(0.0, totalM)
             }
+            if (continuous) slope.sampleAlongM.forEach { if (it > 0.0 && it < totalM) cuts += it }
         }
         val points = cuts.toList()
         val st = ArrayList<Double>()
         val en = ArrayList<Double>()
         val cl = ArrayList<PaceClass>()
+        val gw = ArrayList<Double>() // weight used to spread the Google time
         for (i in 0 until points.size - 1) {
             val a = points[i]
             val b = points[i + 1]
@@ -140,25 +154,29 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
                 soft.any { mid >= it.first && mid < it.second } -> PaceClass.SOFT
                 else -> PaceClass.NORMAL
             }
+            gw += if (continuous) Tobler.timeFactor(SlopeTime.gradeAt(slope!!, mid) ?: 0.0) else 1.0
         }
         starts = st.toDoubleArray()
         ends = en.toDoubleArray()
         classes = cl.toTypedArray()
-        var n = 0.0
-        var s = 0.0
-        var f = 0.0
-        for (i in classes.indices) {
-            val len = ends[i] - starts[i]
-            when (classes[i]) {
-                PaceClass.NORMAL -> n += len
-                PaceClass.SOFT -> s += len
-                PaceClass.FREE -> f += len
+        weights = DoubleArray(classes.size) { i ->
+            when {
+                continuous -> gw[i]
+                classes[i] == PaceClass.SOFT -> 1.0 + goal / 2
+                else -> 1.0
             }
         }
-        val base = if (totalM > 0) googleSec / totalM else 0.0
+        var all = 0.0 // Google-weighted metres of the whole route
+        var freeW = 0.0 // ... of the free stretches
+        var counted = 0.0 // target-weighted metres of the counted stretches
+        for (i in classes.indices) {
+            val len = ends[i] - starts[i]
+            all += len * gw[i]
+            if (classes[i] == PaceClass.FREE) freeW += len * gw[i] else counted += len * weights[i]
+        }
+        val base = if (all > 0) googleSec / all else 0.0 // Google seconds per weighted metre
         val target = googleSec * (1.0 - goal)
-        val denom = n + s * (1.0 + goal / 2)
-        val solved = if (denom > 0) (target - base * f) / denom else 0.0
+        val solved = if (counted > 0) (target - base * freeW) / counted else 0.0
         // A route that is nearly all slope would need an impossible pace: fall back to the plain goal pace.
         normalSecPerM = if (solved > base * MIN_PACE_SHARE) solved else base * (1.0 - goal)
         cum = DoubleArray(classes.size)
@@ -169,11 +187,7 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
         }
     }
 
-    private fun counted(i: Int, lenM: Double): Double = when (classes[i]) {
-        PaceClass.NORMAL -> lenM * normalSecPerM
-        PaceClass.SOFT -> lenM * normalSecPerM * (1.0 + goal / 2)
-        PaceClass.FREE -> 0.0
-    }
+    private fun counted(i: Int, lenM: Double): Double = if (classes[i] == PaceClass.FREE) 0.0 else lenM * normalSecPerM * weights[i]
 
     /** The class of the stretch at [alongM] (the last one at or past the end). */
     fun classAt(alongM: Double): PaceClass {
@@ -193,14 +207,20 @@ class TimeAttackPlan(val totalM: Double, val googleSec: Int, val goal: Double, s
 
     val countedTotalSec: Double get() = if (cum.isEmpty()) 0.0 else cum.last()
 
+    /** The piece containing [alongM]: the first whose end is past it (binary search), the last one at or past the end. */
     private fun pieceAt(alongM: Double): Int {
         val x = alongM.coerceIn(0.0, totalM)
-        val i = ends.indexOfFirst { x < it }
-        return if (i < 0) classes.size - 1 else i
+        var lo = 0
+        var hi = ends.size - 1
+        while (lo < hi) {
+            val mid = (lo + hi) / 2
+            if (x < ends[mid]) hi = mid else lo = mid + 1
+        }
+        return lo
     }
 
     private companion object {
-        /** The normal pace may not drop below this share of the Google pace. */
+        /** The flat pace may not drop below this share of the Google pace. */
         const val MIN_PACE_SHARE = 0.3
     }
 }
@@ -242,6 +262,10 @@ data class BriskUi(
     val aheadSec: Int? = null,
     /** On a stretch without target (steep up or down): the banner says 「坂なので自分のペースで」. */
     val onSlope: Boolean = false,
+    /** No fix for [BriskSession.NO_FIX_PAUSE_MS]: the timer stands still (「位置が取れていません（一時停止中）」). */
+    val paused: Boolean = false,
+    /** 一時停止 by the user ([BriskSession.pause], banner or notification): the timer stands still until 再開. */
+    val userPaused: Boolean = false,
 )
 
 /** The result card (also the source of the saved `BriskRecord`). */
@@ -273,6 +297,14 @@ class BriskUpdate(val ui: BriskUi, val buzzes: List<BriskBuzz>)
  * on stretches without target is measured here (the interval since the last call is added when the last known position was on one).
  * [reroute] (経由する, 迂回 in follow mode) swaps in the plan of the new route and keeps the current lead as `carry`, so the judgement
  * continues instead of restarting; the headline target becomes `elapsed now + carry + new route's goal time`.
+ *
+ * No-fix pause: once a first fix came, [NO_FIX_PAUSE_MS] without a fix ([onProgress]) pauses the timer (elapsed and the lead stand
+ * still, [BriskUi.paused]); the next fix resumes it and the paused time never counts. [finish] can end the session at an earlier
+ * moment (`atMs`, see `ArrivalTracker`): elapsed and the lead are then taken at that moment.
+ *
+ * Manual pause ([pause] / [resume], issue #7: the notification's 一時停止 / 再開 and the banner): the same clock spans as the no-fix
+ * pause, so paused time counts neither as elapsed time, in the interval schedule nor against the lead. Fixes during a manual pause
+ * still update the position (and arrival), and [resume] restarts the no-fix clock, so a long pause never turns into a no-fix pause.
  */
 class BriskSession(
     val mode: BriskMode,
@@ -284,7 +316,14 @@ class BriskSession(
     private val schedule = IntervalSchedule(settings.fastSec, settings.slowSec)
     private val alarm = BehindAlarm()
     private var lastMs = startMs
-    private var freeMs = 0L
+    /** Time on FREE pieces (never inside a pause), as clock spans. */
+    private val free = TimeSpans()
+    /** Closed no-fix pauses, as clock spans. */
+    private val pauses = TimeSpans()
+    private var lastFixMs = startMs
+    /** Start of the running manual pause, or null. */
+    private var manualFromMs: Long? = null
+    private var rerouteMs = startMs
     private var hasFix = false
     private var along = 0.0
     private var carriedM = 0.0
@@ -293,33 +332,66 @@ class BriskSession(
     private var targetSec = this.plan?.targetTotalSec ?: 0
     private var lastPhase = -1
 
+    /** Where the running no-fix pause starts (none before the first fix: the GPS may be starting, or there is no permission). */
+    private fun pauseFromMs(): Long = manualFromMs ?: if (hasFix) lastFixMs + NO_FIX_PAUSE_MS else Long.MAX_VALUE
+
+    /** True while paused by the user ([pause]). */
+    val userPaused: Boolean get() = manualFromMs != null
+
+    private fun activeAt(t: Long): Long = t - startMs - pauses.upTo(t) - max(0L, t - pauseFromMs())
+
+    private fun adjustedAt(t: Long): Long = activeAt(t) - free.upTo(t)
+
     private fun advance(nowMs: Long) {
         val now = max(nowMs, lastMs)
-        if (hasFix && plan?.classAt(along) == PaceClass.FREE) freeMs += now - lastMs
+        if (hasFix && plan?.classAt(along) == PaceClass.FREE) free.add(lastMs, min(now, max(lastMs, pauseFromMs())))
         lastMs = now
     }
 
-    private fun elapsedMs(): Long = lastMs - startMs
+    private fun elapsedMs(): Long = activeAt(lastMs)
 
-    private fun adjustedMs(): Long = elapsedMs() - freeMs
+    private fun adjustedMs(): Long = adjustedAt(lastMs)
 
     fun onProgress(nowMs: Long, alongM: Int) {
         advance(nowMs)
+        val pausedFrom = pauseFromMs()
+        // A fix ends a no-fix pause, never a manual one.
+        if (manualFromMs == null && lastMs > pausedFrom) pauses.add(pausedFrom, lastMs)
+        lastFixMs = lastMs
         hasFix = true
         along = alongM.toDouble()
     }
 
-    /** The lead in seconds (positive = ahead) ignoring the slope classification; null without a plan or fix. */
-    private fun leadSec(): Double? {
+    /** 一時停止: the timer stands still from [nowMs] until [resume]. A running no-fix pause becomes part of it. No-op when paused. */
+    fun pause(nowMs: Long) {
+        if (manualFromMs != null) return
+        advance(nowMs)
+        val pausedFrom = pauseFromMs()
+        if (lastMs > pausedFrom) pauses.add(pausedFrom, lastMs)
+        manualFromMs = lastMs
+    }
+
+    /** 再開: the paused time is left out; the no-fix clock restarts now. No-op when not paused. */
+    fun resume(nowMs: Long) {
+        val from = manualFromMs ?: return
+        advance(nowMs)
+        pauses.add(from, lastMs)
+        manualFromMs = null
+        lastFixMs = lastMs
+    }
+
+    /** The lead in seconds (positive = ahead) at [atMs] ignoring the slope classification; null without a plan or fix. */
+    private fun leadSec(atMs: Long = lastMs): Double? {
         val p = plan ?: return null
         if (!hasFix) return null
-        return carrySec + p.countedSecAt(along) - (adjustedMs() - planStartAdjMs) / 1000.0
+        return carrySec + p.countedSecAt(along) - (adjustedAt(atMs) - planStartAdjMs) / 1000.0
     }
 
     /** 経由する / 迂回 in follow mode: the followed route changed. [newPlan] is for the new route from the live position. */
     fun reroute(nowMs: Long, newPlan: TimeAttackPlan?) {
         advance(nowMs)
         val lead = leadSec() // on the old route, before the position restarts at 0
+        rerouteMs = lastMs
         carriedM += along
         along = 0.0
         if (mode != BriskMode.TIME_ATTACK || newPlan == null) return
@@ -332,6 +404,8 @@ class BriskSession(
     fun update(nowMs: Long): BriskUpdate {
         advance(nowMs)
         val elapsed = (elapsedMs() / 1000).toInt()
+        val userPaused = manualFromMs != null
+        val paused = !userPaused && lastMs > pauseFromMs()
         val buzzes = ArrayList<BriskBuzz>(1)
         if (mode == BriskMode.INTERVAL) {
             val s = schedule.at(elapsed)
@@ -339,28 +413,62 @@ class BriskSession(
                 lastPhase = s.phaseIndex
                 buzzes += if (s.fast) BriskBuzz.FAST else BriskBuzz.SLOW
             }
-            return BriskUpdate(BriskUi(mode, elapsed, s.fast, s.remainingSec, s.completedSets), buzzes)
+            return BriskUpdate(BriskUi(mode, elapsed, s.fast, s.remainingSec, s.completedSets, paused = paused, userPaused = userPaused), buzzes)
         }
         val onSlope = hasFix && plan?.classAt(along) == PaceClass.FREE
         val ahead = if (onSlope) null else leadSec()?.roundToInt()
         alarm.update(ahead)?.let { buzzes += it }
-        return BriskUpdate(BriskUi(mode, elapsed, targetSec = targetSec, aheadSec = ahead, onSlope = onSlope), buzzes)
+        return BriskUpdate(BriskUi(mode, elapsed, targetSec = targetSec, aheadSec = ahead, onSlope = onSlope, paused = paused, userPaused = userPaused), buzzes)
     }
 
-    fun finish(nowMs: Long, arrived: Boolean): BriskResult {
+    /**
+     * Ends the session. [atMs] (an earlier moment, e.g. when the user first came near the goal) is what elapsed time and the lead are
+     * taken at; it is clamped to the last re-route and now. [endAlongM] replaces the last position (the route total on arrival).
+     */
+    fun finish(nowMs: Long, arrived: Boolean, atMs: Long? = null, endAlongM: Int? = null): BriskResult {
         advance(nowMs)
-        val elapsed = (elapsedMs() / 1000).toInt()
+        if (endAlongM != null) along = endAlongM.toDouble()
+        val endMs = atMs?.coerceIn(rerouteMs, lastMs) ?: lastMs
+        val elapsed = (activeAt(endMs) / 1000).toInt()
         val distance = (carriedM + along).roundToInt()
         val avg = if (elapsed > 0) (distance / (elapsed / 60.0)).roundToInt() else 0
         if (mode == BriskMode.INTERVAL) {
             return BriskResult(mode, arrived, elapsed, distance, avg, sets = schedule.at(elapsed).completedSets, fastSec = schedule.fastSecUpTo(elapsed))
         }
-        val lead = if (arrived) leadSec() else null
+        val lead = if (arrived) leadSec(endMs) else null
         return BriskResult(
             mode, arrived, elapsed, distance, avg, targetSec = targetSec,
             achieved = lead?.let { it >= 0.0 },
             missSec = lead?.takeIf { it < 0.0 }?.let { ceil(-it).toInt() } ?: 0,
         )
+    }
+
+    companion object {
+        /** No fix for this long (after the first one) pauses the timer until the next fix. */
+        const val NO_FIX_PAUSE_MS = 3 * 60_000L
+    }
+}
+
+/** Disjoint clock spans added in increasing order (touching ones merge); [upTo] is their total length before `t`. */
+private class TimeSpans {
+    private val starts = ArrayList<Long>()
+    private val ends = ArrayList<Long>()
+
+    fun add(from: Long, to: Long) {
+        if (to <= from) return
+        if (ends.isNotEmpty() && ends.last() == from) ends[ends.size - 1] = to else {
+            starts += from
+            ends += to
+        }
+    }
+
+    fun upTo(t: Long): Long {
+        var sum = 0L
+        for (i in starts.indices) {
+            if (starts[i] >= t) break
+            sum += min(t, ends[i]) - starts[i]
+        }
+        return sum
     }
 }
 

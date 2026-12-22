@@ -5,9 +5,7 @@ import io.github.nianztianp.yurusaka.core.model.Route
 import io.github.nianztianp.yurusaka.core.model.SlopeLevel
 import io.github.nianztianp.yurusaka.core.model.SlopeProfile
 import io.github.nianztianp.yurusaka.core.model.SlopeSpan
-import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.exp
 import kotlin.math.max
 
 /** The two numbers behind 「この坂を迂回」 (設定 → 坂の避け方), already clamped. */
@@ -62,7 +60,7 @@ object HillDetour {
     fun climbMinutes(lengthM: Double, riseM: Double): Int {
         if (lengthM <= 0.0) return 1
         val grade = max(riseM / lengthM, Slope.STEEP_GRADE)
-        val kmh = 6.0 * exp(-3.5 * abs(grade + 0.05))
+        val kmh = Tobler.kmh(grade)
         val minutes = lengthM / (kmh * 1000.0 / 60.0)
         return max(1, ceil(minutes - 1e-9).toInt())
     }

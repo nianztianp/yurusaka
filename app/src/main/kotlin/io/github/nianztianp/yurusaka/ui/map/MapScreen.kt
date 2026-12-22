@@ -424,6 +424,27 @@ fun MapScreen(
         }
     }
 
+    // 快走 pocket mode (docs/BRISK_WALK.md): the notification permission is asked when a workout starts; the walk never waits for it.
+    var notificationHintShown by remember { mutableStateOf(false) }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok && !notificationHintShown) {
+            notificationHintShown = true
+            android.widget.Toast.makeText(context, R.string.brisk_notice_no_notification, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    fun askNotificationsForBrisk() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted && hasLocation) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    val briskNotice by routeViewModel.briskNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(briskNotice) {
+        if (briskNotice == io.github.nianztianp.yurusaka.service.BriskNotice.NO_BACKGROUND) {
+            android.widget.Toast.makeText(context, R.string.brisk_notice_no_background, android.widget.Toast.LENGTH_LONG).show()
+        }
+        if (briskNotice != null) routeViewModel.dismissBriskNotice()
+    }
+
     var permissionDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasLocation = granted()
@@ -748,7 +769,7 @@ fun MapScreen(
             if (activeFollow != null) {
                 FollowBanner(
                     activeFollow, onStop = routeViewModel::stopFollow, onAlongSearch = { alongPanelOpen = true },
-                    onSteepTap = routeViewModel::openDetourFromBanner, brisk = brisk,
+                    onSteepTap = routeViewModel::openDetourFromBanner, brisk = brisk, onBriskPause = routeViewModel::toggleBriskPause,
                 )
                 if (activeSlot == EndpointSlot.VIA) {
                     PickerPanel(activeSlot)
@@ -1030,6 +1051,7 @@ fun MapScreen(
                             alongPanelOpen = false
                             routeViewModel.alongClear(ui.activeId)
                             routeViewModel.startBrisk(ui.activeId, route, mode)
+                            askNotificationsForBrisk()
                         },
                         onAlongSearch = {
                             // The panel opens at the top; the sheet shrinks so the two do not overlap.

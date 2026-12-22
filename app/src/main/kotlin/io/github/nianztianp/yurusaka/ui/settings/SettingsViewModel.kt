@@ -56,6 +56,7 @@ class SettingsActions(
     val setBriskSlowMin: (Int) -> Unit = {},
     val setBriskGoal: (Int) -> Unit = {},
     val setBriskVibrate: (Boolean) -> Unit = {},
+    val setBriskVoice: (Boolean) -> Unit = {},
     val setTransitSuggest: (Int) -> Unit = {},
     val loadCrashLog: suspend () -> String,
     val clearCrashLog: () -> Unit,
@@ -118,6 +119,7 @@ class SettingsViewModel @Inject constructor(
         setBriskSlowMin = { v -> viewModelScope.launch { route.setBriskSlowMin(v) } },
         setBriskGoal = { v -> viewModelScope.launch { route.setBriskGoalPercent(v) } },
         setBriskVibrate = { on -> viewModelScope.launch { route.setBriskVibrate(on) } },
+        setBriskVoice = { on -> viewModelScope.launch { route.setBriskVoice(on) } },
         setTransitSuggest = { v -> viewModelScope.launch { route.setTransitSuggestMin(v) } },
         loadCrashLog = { withContext(Dispatchers.IO) { crashLog.tail() } },
         clearCrashLog = {

@@ -9,9 +9,12 @@ import io.github.nianztianp.yurusaka.core.model.Provider
 import io.github.nianztianp.yurusaka.core.model.Route
 import io.github.nianztianp.yurusaka.core.route.walk.BriskBuzz
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
+import io.github.nianztianp.yurusaka.core.route.walk.BriskVoiceCue
+import io.github.nianztianp.yurusaka.core.route.walk.BriskVoiceKind
 import io.github.nianztianp.yurusaka.ui.route.RouteViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -163,6 +166,36 @@ class RouteViewModelBriskTest {
         Thread.sleep(300)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, kotlinx.coroutines.runBlocking { graph.db.briskRecordDao().getAll() }.size)
+    }
+
+    @Test fun voiceCuesAreOffByDefault() {
+        vm.startBrisk("t", route(), BriskMode.INTERVAL)
+        shadowOf(Looper.getMainLooper()).idle()
+        advance(180)
+        assertEquals(listOf(BriskBuzz.FAST, BriskBuzz.SLOW), graph.vibrator.buzzes)
+        assertEquals(0, graph.speaker.prepares) // the engine is not even started
+        assertTrue(graph.speaker.cues.isEmpty())
+    }
+
+    @Test fun voiceCuesFollowTheVibrationMomentsAndTheEngineIsReleasedWhenTheWalkEnds() {
+        kotlinx.coroutines.runBlocking { graph.routePrefs.setBriskVoice(true) }
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!graph.controller.settings.value.brisk.voice && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        vm.startBrisk("t", route(), BriskMode.INTERVAL)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, graph.speaker.prepares)
+        advance(180)
+        advance(180)
+        assertEquals(listOf(BriskBuzz.FAST, BriskBuzz.SLOW, BriskBuzz.FAST), graph.vibrator.buzzes)
+        assertEquals(
+            listOf(BriskVoiceCue(BriskVoiceKind.FAST), BriskVoiceCue(BriskVoiceKind.SLOW), BriskVoiceCue(BriskVoiceKind.FAST_AFTER_SETS, sets = 1)),
+            graph.speaker.cues,
+        )
+        vm.stopFollow()
+        assertFalse(graph.speaker.prepared)
+        val spoken = graph.speaker.cues.size
+        advance(600)
+        assertEquals(spoken, graph.speaker.cues.size)
     }
 
     private fun awaitRecords(n: Int) {

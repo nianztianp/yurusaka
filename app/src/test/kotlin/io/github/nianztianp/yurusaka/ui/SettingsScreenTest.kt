@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -200,7 +201,7 @@ class SettingsScreenTest {
             saveKey = { _, _ -> }, removeKey = {},
             loadCrashLog = { "" }, clearCrashLog = {},
             setBriskMode = { changes += it.name }, setBriskFastMin = { changes += "fast$it" }, setBriskSlowMin = { changes += "slow$it" },
-            setBriskGoal = { changes += "goal$it" }, setBriskVibrate = { changes += "vib$it" },
+            setBriskGoal = { changes += "goal$it" }, setBriskVibrate = { changes += "vib$it" }, setBriskVoice = { changes += "voice$it" },
         )
         rule.setContent {
             YurusakaTheme {
@@ -221,6 +222,7 @@ class SettingsScreenTest {
         rule.onNodeWithTag("brisk_goal_minus").performScrollTo().performClick() // steps of 5
         rule.onNodeWithTag("brisk_mode_TIME_ATTACK").performScrollTo().performClick()
         rule.onNodeWithTag("brisk_vibrate").performScrollTo().performClick()
-        assertEquals(listOf("fast4", "slow4", "goal45", "TIME_ATTACK", "vibfalse"), changes)
+        rule.onNodeWithTag("brisk_voice").performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf("fast4", "slow4", "goal45", "TIME_ATTACK", "vibfalse", "voicetrue"), changes)
     }
 }

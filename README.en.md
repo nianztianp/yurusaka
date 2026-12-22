@@ -64,7 +64,9 @@ Pure logic without the Android SDK: `./gradlew -p tools/jvm-check test`
 
 No account, no ads, no analytics, no crash reporting. Saved places, history and walk records stay on the device.
 Google places are stored as **place IDs only**; names and addresses are fetched again when shown (Google Maps Platform
-terms). See the [privacy policy](PRIVACY.md) and [terms](TERMS.md) (Japanese, with an English summary).
+terms). Permissions: location (current position, follow mode, brisk walk), vibration, notifications and a location
+foreground service (only while a brisk walk runs, so it keeps timing with the screen off), wake lock (the walk's timer),
+installing updates. No background location permission. See the [privacy policy](PRIVACY.md) and [terms](TERMS.md) (Japanese, with an English summary).
 
 ## Credits
 

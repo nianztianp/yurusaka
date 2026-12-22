@@ -1,6 +1,7 @@
 package io.github.nianztianp.yurusaka.platform.haptics
 
 import android.content.Context
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,10 +21,16 @@ class AndroidBriskVibrator @Inject constructor(@ApplicationContext private val c
         try {
             val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
             if (!vibrator.hasVibrator()) return
-            vibrator.vibrate(VibrationEffect.createWaveform(buzz.pattern, -1))
+            // USAGE_ALARM: the user started this workout and wants its cues in the pocket. Without a usage, Android 12+
+            // may drop vibration while the screen is off or the app is in the background (pocket mode).
+            vibrator.vibrate(VibrationEffect.createWaveform(buzz.pattern, -1), CUE_ATTRIBUTES)
         } catch (_: RuntimeException) {
             // A cue is a convenience: never crash the walk because of it.
         }
+    }
+
+    private companion object {
+        val CUE_ATTRIBUTES: VibrationAttributes = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
     }
 }
 

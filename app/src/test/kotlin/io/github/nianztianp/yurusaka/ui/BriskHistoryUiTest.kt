@@ -78,6 +78,30 @@ class BriskHistoryUiTest {
     @Test fun emptyHistoryShowsAHint() {
         rule.setContent { YurusakaTheme { BriskHistoryContent(emptyList(), now, {}, {}, {}) } }
         rule.onNodeWithTag("brisk_history_empty").assertIsDisplayed()
+        rule.onNodeWithText("今週の速歩 0/60分").assertIsDisplayed()
+    }
+
+    @Test fun weeklyGoalCardShowsThisWeekEarlierWeeksAndHint() {
+        val withFast = records + BriskRecord(
+            id = 3, startedAt = ms(10, 7, 0), mode = BriskMode.INTERVAL, durationSec = 4000, distanceM = 5000, avgMPerMin = 75, fastSec = 3720,
+        )
+        rule.setContent { YurusakaTheme { BriskHistoryContent(withFast, now, {}, {}, {}, zone = BriskHistory.JST) } }
+        // This week (11/16–11/22): interval without fast seconds + タイム挑戦 6:48 -> 6 min.
+        rule.onNodeWithTag("brisk_goal_card").assertIsDisplayed()
+        rule.onNodeWithText("今週の速歩 6/60分").assertIsDisplayed()
+        rule.onNodeWithTag("brisk_goal_reached").assertDoesNotExist()
+        rule.onNodeWithText("11/9〜").assertIsDisplayed()
+        rule.onNodeWithText("62分 ✓").assertIsDisplayed()
+        rule.onNodeWithText("速歩は「ややきつい」", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun weeklyGoalCardCelebratesTheGoal() {
+        val done = listOf(
+            BriskRecord(id = 4, startedAt = ms(17, 7, 0), mode = BriskMode.INTERVAL, durationSec = 4000, distanceM = 5000, avgMPerMin = 75, fastSec = 3600),
+        )
+        rule.setContent { YurusakaTheme { BriskHistoryContent(done, now, {}, {}, {}, zone = BriskHistory.JST) } }
+        rule.onNodeWithText("今週の速歩 60/60分").assertIsDisplayed()
+        rule.onNodeWithTag("brisk_goal_reached").assertIsDisplayed()
     }
 
     @Test fun resultCardShowsNewBestAndOpensTheHistory() {

@@ -33,6 +33,7 @@ class BriskSettingsStoreTest {
     @Test fun defaults() = withRepo { repo ->
         assertEquals(BriskSettings(), repo.brisk.first())
         assertEquals(BriskMode.INTERVAL, repo.brisk.first().mode)
+        assertEquals(false, repo.brisk.first().voice) // voice cues are off until the user turns them on
     }
 
     @Test fun valuesRoundTrip() = withRepo { repo ->
@@ -42,6 +43,8 @@ class BriskSettingsStoreTest {
         repo.setBriskGoalPercent(25)
         repo.setBriskVibrate(false)
         assertEquals(BriskSettings(BriskMode.TIME_ATTACK, 4, 2, 25, false), repo.brisk.first())
+        repo.setBriskVoice(true)
+        assertEquals(BriskSettings(BriskMode.TIME_ATTACK, 4, 2, 25, vibrate = false, voice = true), repo.brisk.first())
     }
 
     @Test fun valuesAreClamped() = withRepo { repo ->

@@ -28,7 +28,7 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `core/places` | `PlaceStorage` and `PlaceHydrator` (see "Google content is not stored"), home picker, my-places ordering |
 | `core/sync`, `core/export` | Last-write-wins merge and row codecs (used when importing a backup), one-file JSON export, lists CSV |
 | `core/route` | `RouteRequestHandler` (hook for route requests per tab), `TripKey`, time helpers |
-| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
+| `core/route/walk` | Walking logic: slopes (`Slope`, `DemTiles`, `ElevationSource`, the Tobler time model `SlopePace`), route choice (`WalkChoice`, `WalkPlanner`, `WalkAvoid`), 「この坂を迂回」 (`HillDetour`), 快走 (`BriskWalk`, `BriskVoice`, `BriskHistory`), follow mode (`FollowProgress`, `Heading`, `HeadingUp`, `WalkEta`, `WalkInstructionText`), `ManualVia`, `TransitSuggest`, polyline codec and geometry |
 | `core/route/along` | 「ルート沿いで探す」 pure logic: `DetourLevel`, `DetourMath` / `DetourEstimate`, `AlongCandidates` / `AlongRanking`, `PolylineSimplifier`, `KeywordSet`, `StopOrdering` / `ViaStop`, `RouteSlicer`, `AlongStaleness` |
 | `core/update` | Version-name comparison for the updater |
 | `data/google` | Places (New) and Routes (walking) REST clients, field masks, session tokens, API-key headers, mappers, `PlaceResolver` |
@@ -42,7 +42,9 @@ Root: `app/src/main/kotlin/io/github/nianztianp/yurusaka/`
 | `platform/links` | Yahoo!乗換案内 and Tabelog URL builders, `YahooHandoffs`, app links |
 | `platform/location`, `platform/crash` | Fused location provider, local crash log |
 | `platform/haptics` | `BriskVibrator` for 快走 |
+| `platform/voice` | `BriskSpeaker`: 快走 voice cues (TextToSpeech, ja-JP) |
 | `platform/update` | `ApkInstaller` (package installer session for the updater) |
+| `service` | 快走 pocket mode: `BriskRunner` (app-scoped singleton that runs the live walk: session, arrival, ticker, fixes, cues, saving), `BriskWalkService` (location foreground service + notification, `BriskNotifications`), `BriskForeground` (starts / stops it) |
 | `di` | Hilt modules (`AppModule`, `RouteModule`, qualifiers) |
 
 Pure logic (`core/*`, the URL builders in `platform/*`, the clients and mappers in `data/*` that have no Android
@@ -167,5 +169,13 @@ version names (`core/update/VersionName`), downloads the APK and installs it thr
 * `./gradlew testDebugUnitTest`: unit tests plus Robolectric and Compose UI tests (`app/src/test`, `app/src/androidTest`).
   The Google map is replaced by a placeholder in tests (`LocalMapEnabled`).
 * `./gradlew -p tools/jvm-check test`: pure-logic tests without the Android SDK.
-* Real-device behaviour (map, permissions, Keystore, GPS in follow mode, vibration, the installer) cannot be covered by
-  these tests; check it by hand on a device.
+* Real-device behaviour (map, permissions, Keystore, GPS in follow mode, vibration, the installer, the 快走 foreground
+  service with the screen off) cannot be covered by these tests; check it by hand on a device.
+
+## Long-running work
+
+Only one thing runs beyond the screen: a 快走 (`BRISK_WALK.md`, "Pocket mode"). Its state lives in the app-scoped
+`service/BriskRunner` (not in a ViewModel); `RouteViewModel` delegates to it and the UI observes its flows. A foreground
+service of type `location` (`BriskWalkService`) only keeps the process in the foreground while the runner has a walk; it
+holds no logic. Follow mode without a 快走 stays in `RouteViewModel` and has no service. Memory only: process death ends
+the walk without a record. No `ACCESS_BACKGROUND_LOCATION`: the service is started from a tap, with the app in front.
