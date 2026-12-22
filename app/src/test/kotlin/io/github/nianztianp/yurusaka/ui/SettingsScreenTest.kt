@@ -1,5 +1,8 @@
 package io.github.nianztianp.yurusaka.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -224,5 +227,41 @@ class SettingsScreenTest {
         rule.onNodeWithTag("brisk_vibrate").performScrollTo().performClick()
         rule.onNodeWithTag("brisk_voice").performScrollTo().assertIsOff().performClick()
         assertEquals(listOf("fast4", "slow4", "goal45", "TIME_ATTACK", "vibfalse", "voicetrue"), changes)
+    }
+
+    @Test
+    fun profileSectionIsOptionalShowsTargetsAndCanBeDeleted() {
+        val changes = mutableListOf<String>()
+        val a = SettingsActions(
+            saveKey = { _, _ -> }, removeKey = {}, loadCrashLog = { "" }, clearCrashLog = {},
+            setProfileAge = { changes += "age$it" }, setProfileSex = { changes += "sex$it" }, setProfileHeight = { changes += "h$it" },
+            clearProfile = { changes += "clear" },
+        )
+        var profile by mutableStateOf(io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile())
+        rule.setContent {
+            YurusakaTheme {
+                SettingsContent(
+                    state = state.copy(profile = profile), actions = a, onBack = {}, onOpenDataSync = {}, onOpenRequestLog = {}, onShareCrashLog = {},
+                )
+            }
+        }
+        // Nothing entered: 未設定, no targets, no delete button.
+        rule.onNodeWithTag("profile_age_value").performScrollTo().assertTextEquals("未設定")
+        rule.onNodeWithTag("profile_height_value").performScrollTo().assertTextEquals("未設定")
+        rule.onNodeWithTag("profile_fast").assertDoesNotExist()
+        rule.onNodeWithTag("profile_delete").assertDoesNotExist()
+        rule.onNodeWithText("目安の速さを決めるだけに使います。端末の外には出ません").performScrollTo().assertExists()
+        rule.onNodeWithTag("profile_age_plus").performScrollTo().performClick() // first tap sets 45
+        rule.onNodeWithTag("profile_sex_female").performScrollTo().performClick()
+        rule.onNodeWithTag("profile_sex_skip").performScrollTo().performClick()
+        rule.onNodeWithTag("profile_height_minus").performScrollTo().performClick()
+        assertEquals(listOf("age45", "sexFEMALE", "sexnull", "h165"), changes)
+        // With an age: pace targets (45, skipped sex: 1.25 x 1.41 m/s = 6.3 km/h; 0.7 x 1.41 = 3.6 km/h) and 削除.
+        profile = io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile(age = 45, heightCm = 170)
+        rule.onNodeWithTag("profile_age_value").performScrollTo().assertTextEquals("45歳")
+        rule.onNodeWithTag("profile_fast").performScrollTo().assertTextEquals("速く歩く目安: 約 6.3 km/h")
+        rule.onNodeWithTag("profile_slow").performScrollTo().assertTextEquals("ゆっくり歩く目安: 約 3.6 km/h")
+        rule.onNodeWithTag("profile_delete").performScrollTo().performClick()
+        assertEquals("clear", changes.last())
     }
 }

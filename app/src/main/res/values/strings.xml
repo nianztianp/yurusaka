@@ -556,6 +556,24 @@
     <string name="settings_brisk_vibrate">バイブで知らせる</string>
     <string name="settings_brisk_note">急な坂（赤・紫）は目標に入れず、橙の坂はゆるめの目標です</string>
     <!-- 快走: voice cues (issue #6, docs/BRISK_WALK.md "Voice cues"); the spoken texts are read by TextToSpeech (ja-JP). -->
+    <string name="settings_profile_title">あなたについて（任意）</string>
+    <string name="settings_profile_privacy">目安の速さを決めるだけに使います。端末の外には出ません</string>
+    <string name="settings_profile_age">年齢</string>
+    <string name="settings_profile_age_value">%1$d歳</string>
+    <string name="settings_profile_height">身長</string>
+    <string name="settings_profile_height_value">%1$d cm</string>
+    <string name="settings_profile_unset">未設定</string>
+    <string name="settings_profile_sex">性別</string>
+    <string name="settings_profile_sex_male">男性</string>
+    <string name="settings_profile_sex_female">女性</string>
+    <string name="settings_profile_sex_skip">答えない</string>
+    <string name="settings_profile_fast">速く歩く目安: 約 %1$s km/h</string>
+    <string name="settings_profile_slow">ゆっくり歩く目安: 約 %1$s km/h</string>
+    <string name="settings_profile_goal">タイム挑戦の目標の初めの値: %1$d%%（上で変えると、その値になります）</string>
+    <string name="settings_profile_history">記録から見直した速く歩く目安: 約 %1$s km/h（達成したタイム挑戦の中央値）</string>
+    <string name="settings_profile_estimate">目安は平均値から計算した推定です。体調に合わせて調整してください</string>
+    <string name="settings_profile_talk_test">速く歩くときも、短い会話ができる強さで。心臓などに持病がある方は、医師に相談してから行ってください</string>
+    <string name="settings_profile_delete">削除</string>
     <string name="settings_brisk_voice">声で知らせる</string>
     <string name="settings_brisk_voice_note">イヤホン向け。日本語の音声データがない端末では話しません（バイブはそのまま）</string>
     <string name="brisk_voice_fast">速く歩きましょう</string>

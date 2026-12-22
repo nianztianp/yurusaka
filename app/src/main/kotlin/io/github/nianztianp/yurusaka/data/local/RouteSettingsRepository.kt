@@ -10,7 +10,10 @@ import io.github.nianztianp.yurusaka.core.route.along.KeywordSet
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskSettings
 import io.github.nianztianp.yurusaka.core.route.walk.HillDetour
+import io.github.nianztianp.yurusaka.core.route.walk.ProfileSex
 import io.github.nianztianp.yurusaka.core.route.walk.TransitSuggest
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingProfile
+import io.github.nianztianp.yurusaka.core.route.walk.WalkingTargets
 import io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -39,13 +42,43 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
             mode = BriskMode.parse(it[BRISK_MODE]),
             fastMin = BriskSettings.clampPhaseMin(it[BRISK_FAST_MIN]),
             slowMin = BriskSettings.clampPhaseMin(it[BRISK_SLOW_MIN]),
-            goalPercent = BriskSettings.clampGoal(it[BRISK_GOAL]),
+            // Not chosen yet: the profile's age seeds the default (issue #8); no profile = 30 as before.
+            goalPercent = it[BRISK_GOAL]?.let(BriskSettings::clampGoal) ?: profileOf(it).age?.let { age -> WalkingTargets.defaultGoalPercent(age, profileOf(it).sex) }
+                ?: BriskSettings.DEFAULT_GOAL_PERCENT,
             vibrate = it[BRISK_VIBRATE] ?: true,
             voice = it[BRISK_VOICE] ?: false,
         )
     }
 
+    /** 「あなたについて」 (issue #8): optional age / sex / height, on this device only. Empty = no profile. */
+    val walkingProfile: Flow<WalkingProfile> = safeData(store).map { profileOf(it) }
 
+    suspend fun setProfileAge(age: Int?) {
+        store.edit { if (age == null) it.remove(PROFILE_AGE) else it[PROFILE_AGE] = WalkingProfile.clampAge(age)!! }
+    }
+
+    suspend fun setProfileSex(sex: ProfileSex?) {
+        store.edit { if (sex == null) it.remove(PROFILE_SEX) else it[PROFILE_SEX] = sex.name }
+    }
+
+    suspend fun setProfileHeight(cm: Int?) {
+        store.edit { if (cm == null) it.remove(PROFILE_HEIGHT) else it[PROFILE_HEIGHT] = WalkingProfile.clampHeight(cm)!! }
+    }
+
+    /** 削除: forgets the profile; the defaults are the same as without one (a goal the user set stays). */
+    suspend fun clearWalkingProfile() {
+        store.edit {
+            it.remove(PROFILE_AGE)
+            it.remove(PROFILE_SEX)
+            it.remove(PROFILE_HEIGHT)
+        }
+    }
+
+    private fun profileOf(p: Preferences) = WalkingProfile(
+        age = WalkingProfile.clampAge(p[PROFILE_AGE]),
+        sex = ProfileSex.parse(p[PROFILE_SEX]),
+        heightCm = WalkingProfile.clampHeight(p[PROFILE_HEIGHT]),
+    )
 
     /** The keywords of the last 「ルート沿いで探す」, preselected the next time (コンビニ, まいばすけっと …). */
     val alongLastKeywords: Flow<List<String>> = safeData(store).map { KeywordSet.decode(it[ALONG_LAST_KEYWORDS]) }
@@ -107,6 +140,9 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
         val BRISK_GOAL = intPreferencesKey("brisk_goal_percent")
         val BRISK_VIBRATE = booleanPreferencesKey("brisk_vibrate")
         val BRISK_VOICE = booleanPreferencesKey("brisk_voice")
+        val PROFILE_AGE = intPreferencesKey("profile_age")
+        val PROFILE_SEX = stringPreferencesKey("profile_sex")
+        val PROFILE_HEIGHT = intPreferencesKey("profile_height")
         val TRANSIT_SUGGEST = intPreferencesKey("transit_suggest_min")
         val ALONG_LAST_KEYWORDS = stringPreferencesKey("along_last_keywords")
     }

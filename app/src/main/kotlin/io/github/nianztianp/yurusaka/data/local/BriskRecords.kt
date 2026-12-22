@@ -91,6 +91,9 @@ class BriskRecordRepository @Inject constructor(
             }
         }
 
+    /** The numbers only, with route ends as stored and no place lookups (for statistics such as the profile's history rule). */
+    val rawRecords: Flow<List<BriskRecord>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
+
     suspend fun all(): List<BriskRecord> = dao.getAll().map { it.toDomain() }
 
     suspend fun add(record: BriskRecord): Long = dao.insert(record.copy(id = 0).toEntity())
