@@ -72,6 +72,32 @@ class ValhallaApiTest {
         assertTrue(locations, locations.contains("\"lat\":35.4495") && locations.contains("\"lon\":139.6175"))
     }
 
+    private fun pedestrianBody(avoid: io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid, stairs: Boolean): kotlinx.serialization.json.JsonObject = runBlocking {
+        server.enqueue(answer())
+        api().walk(from, to, TestFixtures.at(8, 0), ValhallaCosting.pedestrian(avoid, stairs))
+        val body = json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        body["costing_options"]!!.jsonObject["pedestrian"]!!.jsonObject
+    }
+
+    @Test fun defaultsSendNoStepPenalty() {
+        val p = pedestrianBody(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.DEFAULT, false)
+        assertEquals(setOf("use_hills"), p.keys)
+        assertEquals(0.0, p["use_hills"]!!.jsonPrimitive.content.toDouble(), 0.0)
+    }
+
+    @Test fun avoidStairsSwitchSendsStepPenalty300() {
+        val p = pedestrianBody(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.DEFAULT, true)
+        assertEquals(300.0, p["step_penalty"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals(0.0, p["use_hills"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals(setOf("use_hills", "step_penalty"), p.keys)
+    }
+
+    @Test fun slopeAvoidanceSettingsSendStepPenalty() {
+        assertEquals(120.0, pedestrianBody(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.STEEP, false)["step_penalty"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals(300.0, pedestrianBody(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.ALL, false)["step_penalty"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals(300.0, pedestrianBody(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.STEEP, true)["step_penalty"]!!.jsonPrimitive.content.toDouble(), 0.0)
+    }
+
     @Test fun mapsTheRecordedAnswerToAWalkRoute() = runBlocking {
         server.enqueue(answer())
         val route = api().walk(from, to, TestFixtures.at(8, 0))!!

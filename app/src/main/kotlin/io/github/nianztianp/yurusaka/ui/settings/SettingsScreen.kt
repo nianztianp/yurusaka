@@ -172,6 +172,13 @@ fun SettingsContent(
                 scope.launch { snackbar.showSnackbar(savedMessage) }
             }
             Text(stringResource(R.string.settings_valhalla_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_avoid_stairs))
+                    Text(stringResource(R.string.settings_avoid_stairs_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = state.avoidStairs, onCheckedChange = actions.setAvoidStairs, modifier = Modifier.testTag("avoid_stairs"))
+            }
 
             HorizontalDivider()
 

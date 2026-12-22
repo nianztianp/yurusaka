@@ -12,6 +12,8 @@ data class ValhallaLocation(val lat: Double, val lon: Double)
 data class ValhallaPedestrianOptions(
     /** 0 = avoid hills as much as possible, 1 = prefer them (default 0.5). */
     @SerialName("use_hills") val useHills: Double = 0.0,
+    /** Seconds added to each transition onto steps / stairs; null = not sent (server default). See [ValhallaCosting]. */
+    @SerialName("step_penalty") val stepPenalty: Double? = null,
 )
 
 @Serializable
