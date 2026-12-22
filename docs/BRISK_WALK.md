@@ -237,6 +237,32 @@ If the new route has no slope profile every piece is NORMAL. In interval mode on
     asks for a pace 10–50 % above Google's walking time for the whole route, so it is brisk walking throughout. Time on red / purple slope
     stretches (paced freely) is included because it is not stored; the card's hint says タイム挑戦 counts in full.
 
+
+## Coach (issue #9)
+
+A 「コーチ」 card at the top of 「快走の記録」, above the weekly goal card: 1–3 lines of deterministic advice from `brisk_records` only (no
+network, no LLM, no permission, no new column). Code: pure `core/route/walk/BriskCoach.kt` (tests `BriskCoachTest`, `BriskHistoryUiTest`);
+the core returns `CoachAdvice(kind, a, b, c)` (numbers, never text), `CoachCard` / `coachText` in `BriskHistoryScreen.kt` map each kind to a
+`brisk_coach_*` string. The same list is what a later LLM coach would phrase. Weeks are the device zone's ISO weeks (Monday 00:00), as in the weekly goal.
+Empty history: one friendly first-walk line (the card is still shown). The fixed line 「快走は運動の目安で、医療上の助言ではありません。痛みや胸の症状があれば中止して受診してください。」 is always the card's footer.
+Profile-based advice (issue #8) would plug in at `BriskCoach.advise` by deriving the thresholds from the profile.
+
+Items are collected in this order and the first 3 are shown:
+
+| # | Kind | When | Text (example) |
+|---|---|---|---|
+| 0 | `FIRST_WALK` | no record (only this one) | まずは 1 回、短くて大丈夫です… |
+| 1 | `REST_DAY` | `REST_AFTER_DAYS` (4) or more walking days in a row ending today or yesterday | 4日続けて歩いています。今日は休む日に… |
+| 2 | `GOAL_REACHED` | 速歩 this week ≥ 60 min | 今週は 62分、目標を達成しました… |
+| 2 | `GOAL_REMAINING` | otherwise: missing minutes, days left (incl. today), minutes per day | 今週あと22分で目標達成。残り4日、1日6分ずつなら届きます。 |
+| 3 | `BREAK` | `BREAK_DAYS` (2) or more days since the last walk | 4日ぶりです。今日は短めでも大丈夫、1 セットだけでも。 |
+| 4 | `TIME_TREND_UP` | タイム挑戦 (arrived, not 終了 early): average pace of the latest `TREND_WINDOW` (3) vs the up to 3 before, ≥ +`TREND_PERCENT` (3) % | タイム挑戦のペースが以前より 10% 上がっています。 |
+| 4 | `TIME_TREND_FLAT` | same, within ±3 %: suggests インターバル (slower: no comment) | …横ばいです。今日はインターバルで変化を… |
+| 5 | `INCREASE_CAP` | last week ≥ `CAP_MIN_BASE` (10) min, its +10 % (`MAX_INCREASE`) is below 60 and this week is still below it | 先週は 30分。今週は 33分くらいまでにして… |
+| 6 | `SETS_UP` | インターバル sets this week > last week > 0 | インターバルは今週 5 セット、先週の 3 セットより… |
+
+The 10 %/week cap is therefore advice (`INCREASE_CAP`), not a number the goal card changes. Not done: a line on the result card, weekly average pace vs last week.
+
 ## Limits and not verified
 
 * Nothing has run on a device: vibration strength and patterns in a pocket, GPS cadence, the 1 s ticker with the screen on, the dialog layout.

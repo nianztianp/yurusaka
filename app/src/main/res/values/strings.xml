@@ -540,6 +540,17 @@
     <string name="brisk_history_confirm_one">この記録を削除しますか？</string>
     <string name="brisk_history_confirm_all">すべての快走の記録を削除しますか？ 元に戻せません。</string>
     <!-- 快走の記録: weekly 速歩 goal (issue #5) -->
+    <string name="brisk_coach_title">コーチ</string>
+    <string name="brisk_coach_first_walk">まずは 1 回、短くて大丈夫です。インターバルで 3 分速く・3 分ゆっくりを試してみましょう。</string>
+    <string name="brisk_coach_goal_reached">今週は %1$d分、目標を達成しました。ここからは無理に増やさず、続けることを大切に。</string>
+    <string name="brisk_coach_goal_remaining">今週あと%1$d分で目標達成。残り%2$d日、1日%3$d分ずつなら届きます。</string>
+    <string name="brisk_coach_rest_day">%1$d日続けて歩いています。今日は休む日にして、体を回復させましょう。</string>
+    <string name="brisk_coach_break">%1$d日ぶりです。今日は短めでも大丈夫、1セットだけでも。</string>
+    <string name="brisk_coach_time_up">タイム挑戦のペースが以前より %1$d%% 上がっています。</string>
+    <string name="brisk_coach_time_flat">タイム挑戦のペースが横ばいです。今日はインターバルで変化をつけてみましょう。</string>
+    <string name="brisk_coach_cap">先週は %1$d分。今週は %2$d分くらいまでにして、急に増やさないようにしましょう（増やすのは先週の 1 割まで）。</string>
+    <string name="brisk_coach_sets_up">インターバルは今週 %1$d セット、先週の %2$d セットより増えています。</string>
+    <string name="brisk_coach_safety">快走は運動の目安で、医療上の助言ではありません。痛みや胸の症状があれば中止して受診してください。</string>
     <string name="brisk_goal_this_week">今週の速歩 %1$d/%2$d分</string>
     <string name="brisk_goal_reached">🎉 今週の目標を達成</string>
     <string name="brisk_goal_week_label">%1$d/%2$d〜</string>

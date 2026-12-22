@@ -75,6 +75,18 @@ class BriskHistoryUiTest {
         assertEquals(true, all)
     }
 
+    @Test fun coachCardShowsAdviceAndSafetyLine() {
+        rule.setContent { YurusakaTheme { BriskHistoryContent(records, now, {}, {}, {}, zone = BriskHistory.JST) } }
+        rule.onNodeWithTag("brisk_coach_card").assertIsDisplayed()
+        rule.onNodeWithTag("brisk_coach_item_0").assertIsDisplayed()
+        rule.onNodeWithText("痛みや胸の症状があれば中止して受診してください。", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun coachCardWelcomesTheFirstWalk() {
+        rule.setContent { YurusakaTheme { BriskHistoryContent(emptyList(), now, {}, {}, {}, zone = BriskHistory.JST) } }
+        rule.onNodeWithText("まずは 1 回", substring = true).assertIsDisplayed()
+    }
+
     @Test fun emptyHistoryShowsAHint() {
         rule.setContent { YurusakaTheme { BriskHistoryContent(emptyList(), now, {}, {}, {}) } }
         rule.onNodeWithTag("brisk_history_empty").assertIsDisplayed()
