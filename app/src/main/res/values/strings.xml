@@ -545,7 +545,7 @@
     <string name="brisk_coach_goal_reached">今週は %1$d分、目標を達成しました。ここからは無理に増やさず、続けることを大切に。</string>
     <string name="brisk_coach_goal_remaining">今週あと%1$d分で目標達成。残り%2$d日、1日%3$d分ずつなら届きます。</string>
     <string name="brisk_coach_rest_day">%1$d日続けて歩いています。今日は休む日にして、体を回復させましょう。</string>
-    <string name="brisk_coach_break">%1$d日ぶりです。今日は短めでも大丈夫、1 セットだけでも。</string>
+    <string name="brisk_coach_break">%1$d日ぶりです。今日は短めでも大丈夫、1セットだけでも。</string>
     <string name="brisk_coach_time_up">タイム挑戦のペースが以前より %1$d%% 上がっています。</string>
     <string name="brisk_coach_time_flat">タイム挑戦のペースが横ばいです。今日はインターバルで変化をつけてみましょう。</string>
     <string name="brisk_coach_cap">先週は %1$d分。今週は %2$d分くらいまでにして、急に増やさないようにしましょう（増やすのは先週の 1 割まで）。</string>
