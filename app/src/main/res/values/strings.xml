@@ -606,6 +606,8 @@
     <!-- 設定 additions -->
     <string name="settings_key_how">キーの取り方（はじめに を開く）</string>
     <string name="settings_key_valhalla">OpenStreetMap 経路サーバー（任意）</string>
+    <string name="settings_avoid_stairs">階段を避ける（OpenStreetMapルートのみ）</string>
+    <string name="settings_avoid_stairs_note">上のサーバーを設定したときだけ有効です。Google の経路には効きません。「坂の避け方」で坂を避ける設定のときも、OpenStreetMapルートは階段を避けます。</string>
     <string name="settings_valhalla_note">空欄なら OpenStreetMap の経路候補は出しません。</string>
     <string name="settings_transit_suggest">電車・バスを提案する徒歩時間</string>
     <string name="settings_transit_suggest_note">徒歩ルートがこの時間より長いとき（または徒歩ルートがないとき）、Google マップ / Yahoo!乗換案内で電車・バスを調べるボタンを出します。</string>

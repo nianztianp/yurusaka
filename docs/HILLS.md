@@ -133,6 +133,17 @@ Google often has no gentle way up a hill (a station → the hilltop). Three addi
 * **Limits**: OSM paths and stairs are not flagged (Valhalla may use steps, `use_hills` only changes the cost); the 1 request/s and
   no-heavy-use terms are kept by design but a flood of searches would still be many requests; the service is a volunteer server.
 
+### Stairs: `step_penalty` for the OSM candidate (0.3.0, issue #12)
+* GSI DEM cannot see stairs; Valhalla can. `ValhallaCosting.pedestrian(avoid, avoidStairs)` fills `costing_options.pedestrian`:
+  `use_hills: 0.0` always (as before), plus `step_penalty` (seconds added to each transition onto steps; the docs give no range or default,
+  the source uses 30 s): none for おまかせ without the switch (request identical to 0.2.0); 120 s for 「急な坂（赤）を避ける」;
+  300 s for 「坂（橙・赤）を避ける」 or the new switch 「階段を避ける（OpenStreetMapルートのみ）」 (設定, Valhalla section, default off; the larger value wins).
+* Only the OSM candidate changes; Google routes are untouched. No Valhalla URL = no request, as before. Rate limit, User-Agent and credit unchanged.
+* Verified against https://valhalla.github.io/valhalla/api/turn-by-turn/api-reference/ (2026-12-22): `step_penalty`, `use_hills` (0..1, default 0.5),
+  `walking_speed` (0.5..25 km/h, default 5.1) are pedestrian options. `max_grade` is not documented for pedestrian, so it is not sent;
+  `walking_speed` is not sent either (no walking-speed setting; keeps the time comparable with Google's). Not done: a second candidate with `use_hills` 0.3.
+* WalkAvoid presets (車いす / ベビーカー / 高齢者, PR #10) map later with one more `when` branch in `ValhallaCosting.pedestrian`.
+
 ### 「ここを経由」 (long-press pin card)
 * While a walking route is open (the 徒歩 row chosen, route loaded), a long press shows the pin card in place of the route sheet
   (before, the card was hidden behind the sheet) with an extra button 「ここを経由」; ✕ on the card brings the sheet back.

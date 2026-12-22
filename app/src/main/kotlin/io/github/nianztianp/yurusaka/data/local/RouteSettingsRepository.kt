@@ -27,6 +27,9 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
     /** 坂の避け方: which walking route is shown first (`docs/HILLS.md`). */
     val walkAvoid: Flow<WalkAvoid> = safeData(store).map { WalkAvoid.parse(it[WALK_AVOID]) }
 
+    /** 階段を避ける (OpenStreetMap route only, `ValhallaCosting`); default off. */
+    val avoidStairs: Flow<Boolean> = safeData(store).map { it[AVOID_STAIRS] ?: false }
+
     /** 迂回してよい時間 (分): the card recommends a detour of at most this many extra minutes (`HillDetour`). */
     val detourLimitMin: Flow<Int> = safeData(store).map { HillDetour.clampDetourLimit(it[DETOUR_LIMIT]) }
 
@@ -52,6 +55,10 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
 
     suspend fun setWalkAvoid(a: WalkAvoid) {
         store.edit { it[WALK_AVOID] = a.name }
+    }
+
+    suspend fun setAvoidStairs(on: Boolean) {
+        store.edit { it[AVOID_STAIRS] = on }
     }
 
     suspend fun setDetourLimitMin(minutes: Int) {
@@ -99,6 +106,7 @@ class RouteSettingsRepository @Inject constructor(private val store: DataStore<P
 
     private companion object {
         val WALK_AVOID = stringPreferencesKey("walk_avoid")
+        val AVOID_STAIRS = booleanPreferencesKey("valhalla_avoid_stairs")
         val DETOUR_LIMIT = intPreferencesKey("hill_detour_limit_min")
         val LONG_CLIMB = intPreferencesKey("hill_long_climb_min")
         val BRISK_MODE = stringPreferencesKey("brisk_mode")

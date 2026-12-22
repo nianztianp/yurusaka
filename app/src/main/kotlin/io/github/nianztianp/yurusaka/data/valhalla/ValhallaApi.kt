@@ -35,8 +35,16 @@ class ValhallaApi(
     /** A server URL is set. */
     val enabled: Boolean get() = baseUrl() != null
 
-    fun buildRequest(from: LatLng, to: LatLng, url: HttpUrl): Request {
-        val body = ValhallaRequest(listOf(ValhallaLocation(from.lat, from.lng), ValhallaLocation(to.lat, to.lng)))
+    fun buildRequest(
+        from: LatLng,
+        to: LatLng,
+        url: HttpUrl,
+        pedestrian: ValhallaPedestrianOptions = ValhallaPedestrianOptions(),
+    ): Request {
+        val body = ValhallaRequest(
+            listOf(ValhallaLocation(from.lat, from.lng), ValhallaLocation(to.lat, to.lng)),
+            costingOptions = ValhallaCostingOptions(pedestrian),
+        )
         return Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
@@ -46,12 +54,17 @@ class ValhallaApi(
 
     /**
      * The pedestrian route with `use_hills = 0` from [from] to [to], or null when no server is set or Valhalla finds
-     * none. Throws on failure.
+     * none. Throws on failure. [pedestrian] adds the stairs option ([ValhallaCosting]).
      */
-    suspend fun walk(from: LatLng, to: LatLng, departAt: ZonedDateTime): Route? {
+    suspend fun walk(
+        from: LatLng,
+        to: LatLng,
+        departAt: ZonedDateTime,
+        pedestrian: ValhallaPedestrianOptions = ValhallaPedestrianOptions(),
+    ): Route? {
         val url = baseUrl() ?: return null
         throttle.acquire()
-        client.newCall(buildRequest(from, to, url)).await().use { response ->
+        client.newCall(buildRequest(from, to, url, pedestrian)).await().use { response ->
             val text = response.body.string()
             if (!response.isSuccessful) {
                 val err = runCatching { json.decodeFromString<ValhallaError>(text).error }.getOrNull()

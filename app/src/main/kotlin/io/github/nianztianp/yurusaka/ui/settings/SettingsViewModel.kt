@@ -31,6 +31,8 @@ data class SettingsUiState(
     /** Where each key in use comes from: a Settings override, BuildConfig (`local.properties`) or nowhere. */
     val keySources: Map<ApiKeyField, KeySource> = ApiKeyField.entries.associateWith { KeySource.NOT_SET },
     val walkAvoid: WalkAvoid = WalkAvoid.DEFAULT,
+    /** 階段を避ける (OpenStreetMap route only). */
+    val avoidStairs: Boolean = false,
     /** 迂回してよい時間 / 長い坂とみなす時間 (分) of the 「この坂を迂回」 card. */
     val detourLimitMin: Int = HillDetour.DEFAULT_DETOUR_LIMIT_MIN,
     val longClimbMin: Int = HillDetour.DEFAULT_LONG_CLIMB_MIN,
@@ -49,6 +51,7 @@ class SettingsActions(
     val saveKey: (ApiKeyField, String) -> Unit,
     val removeKey: (ApiKeyField) -> Unit,
     val setWalkAvoid: (WalkAvoid) -> Unit = {},
+    val setAvoidStairs: (Boolean) -> Unit = {},
     val setDetourLimit: (Int) -> Unit = {},
     val setLongClimb: (Int) -> Unit = {},
     val setBriskMode: (BriskMode) -> Unit = {},
@@ -81,6 +84,7 @@ class SettingsViewModel @Inject constructor(
             versionName = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         )
     }.combine(route.walkAvoid) { s, a -> s.copy(walkAvoid = a) }
+        .combine(route.avoidStairs) { s, v -> s.copy(avoidStairs = v) }
         .combine(route.detourLimitMin) { s, v -> s.copy(detourLimitMin = v) }
         .combine(route.longClimbMin) { s, v -> s.copy(longClimbMin = v) }
         .combine(route.brisk) { s, v -> s.copy(brisk = v) }
@@ -112,6 +116,7 @@ class SettingsViewModel @Inject constructor(
         },
         keySaveFailureShown = { keySaveFailed.value = false },
         setWalkAvoid = { a -> viewModelScope.launch { route.setWalkAvoid(a) } },
+        setAvoidStairs = { on -> viewModelScope.launch { route.setAvoidStairs(on) } },
         setDetourLimit = { v -> viewModelScope.launch { route.setDetourLimitMin(v) } },
         setLongClimb = { v -> viewModelScope.launch { route.setLongClimbMin(v) } },
         setBriskMode = { m -> viewModelScope.launch { route.setBriskMode(m) } },

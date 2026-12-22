@@ -28,6 +28,8 @@ import io.github.nianztianp.yurusaka.data.google.RoutesApi
 import io.github.nianztianp.yurusaka.data.local.ApiKeyProvider
 import io.github.nianztianp.yurusaka.data.local.RouteSettingsRepository
 import io.github.nianztianp.yurusaka.data.valhalla.ValhallaApi
+import io.github.nianztianp.yurusaka.data.valhalla.ValhallaCosting
+import io.github.nianztianp.yurusaka.data.valhalla.ValhallaPedestrianOptions
 import io.github.nianztianp.yurusaka.di.ApplicationScope
 import io.github.nianztianp.yurusaka.platform.location.LocationProvider
 import kotlinx.coroutines.CancellationException
@@ -404,7 +406,7 @@ class RouteController @Inject constructor(
         val to = resolve(request.to) ?: throw SearchFailure(RouteError.NoLocation)
 
         val avoid = prefs.walkAvoid.first()
-        val walkPlan = walkRoutes(from, to, now, avoid)
+        val walkPlan = walkRoutes(from, to, now, avoid, prefs.avoidStairs.first())
         val walks = walkPlan.routes
 
         return@coroutineScope { current ->
@@ -447,13 +449,13 @@ class RouteController @Inject constructor(
      * their slope profiles and, around a hill, flatter detours; the one to show first comes first. No route (too far, or
      * a failure) is not fatal: the card then offers the train / bus handoff.
      */
-    private suspend fun walkRoutes(from: LatLng, to: LatLng, nowMs: Long, avoid: WalkAvoid): WalkPlanner.Plan {
+    private suspend fun walkRoutes(from: LatLng, to: LatLng, nowMs: Long, avoid: WalkAvoid, avoidStairs: Boolean): WalkPlanner.Plan {
         if (!keys.current.hasGoogle || from.distanceTo(to) > MAX_WALK_SEARCH_M) return WalkPlanner.Plan(emptyList())
         val departAt = Instant.ofEpochMilli(nowMs).atZone(JST)
         return try {
             coroutineScope {
                 // Valhalla (OpenStreetMap) runs alongside Google's request, only on short trips; any failure is just "no extra route".
-                val extra = async { if (from.distanceTo(to) <= WalkChoice.DETOUR_MAX_TRIP_M) valhallaWalk(from, to, departAt) else null }
+                val extra = async { if (from.distanceTo(to) <= WalkChoice.DETOUR_MAX_TRIP_M) valhallaWalk(from, to, departAt, ValhallaCosting.pedestrian(avoid, avoidStairs)) else null }
                 val routes = routesApi.walks(from, to, departAt)
                 WalkPlanner(elevation) { vias -> routesApi.walks(from, to, departAt, vias).firstOrNull() }
                     .planWithHidden(routes, from.distanceTo(to), avoid, listOfNotNull(extra.await()))
@@ -466,8 +468,8 @@ class RouteController @Inject constructor(
     }
 
     /** The Valhalla pedestrian route (`use_hills = 0`), or null on any failure or after [VALHALLA_TIMEOUT_MS]. */
-    private suspend fun valhallaWalk(from: LatLng, to: LatLng, departAt: java.time.ZonedDateTime): Route? = try {
-        withTimeoutOrNull(VALHALLA_TIMEOUT_MS) { valhalla.walk(from, to, departAt) }
+    private suspend fun valhallaWalk(from: LatLng, to: LatLng, departAt: java.time.ZonedDateTime, pedestrian: ValhallaPedestrianOptions): Route? = try {
+        withTimeoutOrNull(VALHALLA_TIMEOUT_MS) { valhalla.walk(from, to, departAt, pedestrian) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
