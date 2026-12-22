@@ -182,6 +182,14 @@
     <string name="walk_avoid_default">おまかせ</string>
     <string name="walk_avoid_steep">急な坂（赤）を避ける</string>
     <string name="walk_avoid_all">坂（橙・赤）を避ける</string>
+    <string name="walk_avoid_wheelchair">車いす</string>
+    <string name="walk_avoid_stroller">ベビーカー</string>
+    <string name="walk_avoid_elderly">高齢者</string>
+    <string name="settings_walk_preset_wheelchair">勾配8%を超える所を避け、5〜8%の上りと下りは遠回りしてでも減らします（国交省 歩行空間ネットワークの等級を目安に）。</string>
+    <string name="settings_walk_preset_stroller">勾配18%を超える所を避け、8〜18%の上りは遠回りしてでも減らします（国交省 歩行空間ネットワークの等級を目安に）。</string>
+    <string name="settings_walk_preset_elderly">勾配8%を超える所を避け、5%以上の上りと8%以上の下りはなるべく減らします（国交省の等級を目安にしたこのアプリ独自の設定）。</string>
+    <string name="settings_walk_preset_disclaimer">段差・階段・歩道の幅は判定できません（標高データの勾配だけで選びます）。通行できることを保証するものではありません。</string>
+    <string name="walk_preset_over">%1$sの目安（勾配%2$d%%）を超える坂が約%3$d mあります</string>
     <string name="walk_option_osm">OSM経路</string>
     <string name="walk_option_manual_via">経由</string>
     <string name="walk_osm_credit_short">© OpenStreetMap contributors · 経路</string>

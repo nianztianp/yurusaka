@@ -49,3 +49,25 @@ class HillDetourSettingsStoreTest {
         assertEquals(HillDetour.MIN_LONG_CLIMB_MIN, repo.longClimbMin.first())
     }
 }
+
+/** The 坂の避け方 / 歩き方 setting: default, presets round trip, unknown value. */
+class WalkAvoidSettingsStoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun defaultIsDefaultAndPresetsRoundTrip() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(tmp.root, "w.preferences_pb") })
+            val repo = RouteSettingsRepository(store)
+            runBlocking {
+                assertEquals(io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.DEFAULT, repo.walkAvoid.first())
+                io.github.nianztianp.yurusaka.core.route.walk.WalkAvoid.entries.forEach {
+                    repo.setWalkAvoid(it)
+                    assertEquals(it, repo.walkAvoid.first())
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+}

@@ -26,7 +26,13 @@ data class WalkCandidate(
      * [WalkChoice.effort] falls back to the old `minutes + climb / 4 m`.
      */
     val effortFactor: Double? = null,
+    /** The 10 m sample distances and interval grades of the profile ([SlopeProfile.sampleAlongM]); empty without heights. For the 歩き方 presets. */
+    val sampleAlongM: List<Double> = emptyList(),
+    val sampleGrades: List<Double> = emptyList(),
 ) {
+    /** The load under [limits] (metres beyond the limit, extra effort); null without samples. */
+    fun load(limits: SlopeLimits): SlopeLimits.Load? = limits.load(sampleAlongM, sampleGrades)
+
     /** Known to have no red stretch (unknown heights never qualify). */
     val noSteep: Boolean get() = ascentM != null && !hasSteep
 
@@ -45,6 +51,8 @@ data class WalkCandidate(
                 steepM = red.sumOf { it.lengthM }.roundToInt(),
                 steepestPercent = if (anyUp) slope!!.steepestPercent else 0,
                 effortFactor = slope?.let { SlopeTime.effortFactor(it) },
+                sampleAlongM = slope?.sampleAlongM.orEmpty(),
+                sampleGrades = slope?.sampleGrades.orEmpty(),
             )
         }
     }
@@ -93,6 +101,7 @@ object WalkChoice {
             WalkAvoid.DEFAULT -> Unit
             WalkAvoid.STEEP -> (bestAvoiding(candidates, WalkLabel.NO_STEEP) ?: leastSteep(candidates))?.let { return it }
             WalkAvoid.ALL -> bestAvoiding(candidates, WalkLabel.NO_SLOPE)?.let { return it }
+            WalkAvoid.WHEELCHAIR, WalkAvoid.STROLLER, WalkAvoid.ELDERLY -> bestForLimits(candidates, avoid.limits!!)?.let { return it }
         }
         if (candidates.size < 2 || candidates.any { it.ascentM == null }) return 0
         val fastest = candidates.minOf { it.durationMin }
@@ -110,6 +119,31 @@ object WalkChoice {
         }
         return bestIndex
     }
+
+    /**
+     * The route for a 歩き方 preset with [limits]: among the routes at most [AVOID_MAX_EXTRA_MIN] slower than the fastest, the
+     * quickest by minutes plus [SlopeLimits.Load.extraMin] with fewer than [PRESET_MIN_OVER_M] metres beyond a limit; when every
+     * route has that much, the one with the least beyond the limit (then the lowest weighted time). Null (the おまかせ pick stays)
+     * when no route has samples, or when the best route is not clearly better than the おまかせ pick (all beyond the limit and
+     * less than [PRESET_MIN_OVER_M] metres between them).
+     */
+    fun bestForLimits(candidates: List<WalkCandidate>, limits: SlopeLimits): Int? {
+        if (candidates.isEmpty()) return null
+        val loads = candidates.map { it.load(limits) }
+        if (loads.all { it == null }) return null
+        val limit = candidates.minOf { it.durationMin } + AVOID_MAX_EXTRA_MIN
+        val ok = candidates.indices.filter { loads[it] != null && candidates[it].durationMin <= limit }
+        fun weighted(i: Int) = candidates[i].durationMin + loads[i]!!.extraMin
+        val clean = ok.filter { loads[it]!!.overLimitM < PRESET_MIN_OVER_M }
+        if (clean.isNotEmpty()) return clean.minWith(compareBy({ weighted(it) }, { it }))
+        val least = ok.minWithOrNull(compareBy({ loads[it]!!.overLimitM }, { weighted(it) }, { it })) ?: return null
+        val default = best(candidates, WalkAvoid.DEFAULT)
+        val defaultOver = loads[default]?.overLimitM ?: return least
+        return if (defaultOver - loads[least]!!.overLimitM >= PRESET_MIN_OVER_M) least else null
+    }
+
+    /** Less than this many metres beyond a preset's grade limit counts as none (the DEM and the 30 m smoothing are not that exact). */
+    const val PRESET_MIN_OVER_M = 20
 
     /**
      * Index of the quickest route that has no red stretch ([WalkLabel.NO_STEEP]) or no orange and no red stretch

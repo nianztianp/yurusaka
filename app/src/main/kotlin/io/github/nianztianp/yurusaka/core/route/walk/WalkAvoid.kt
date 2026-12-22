@@ -9,7 +9,25 @@ enum class WalkAvoid {
     STEEP,
 
     /** 坂（橙・赤）を避ける: the fastest route without any uphill stretch, within [WalkChoice.AVOID_MAX_EXTRA_MIN]. */
-    ALL;
+    ALL,
+
+    /** 車いす: [SlopeLimits.WHEELCHAIR]. */
+    WHEELCHAIR,
+
+    /** ベビーカー: [SlopeLimits.STROLLER]. */
+    STROLLER,
+
+    /** 高齢者: [SlopeLimits.ELDERLY]. */
+    ELDERLY;
+
+    /** The grade limits and costs of a preset (車いす / ベビーカー / 高齢者); null for the three classic choices. */
+    val limits: SlopeLimits?
+        get() = when (this) {
+            WHEELCHAIR -> SlopeLimits.WHEELCHAIR
+            STROLLER -> SlopeLimits.STROLLER
+            ELDERLY -> SlopeLimits.ELDERLY
+            else -> null
+        }
 
     companion object {
         fun parse(name: String?): WalkAvoid = entries.firstOrNull { it.name == name } ?: DEFAULT

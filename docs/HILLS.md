@@ -243,6 +243,37 @@ issue #4 one slope-dependent pace model drives the route choice, the follow-mode
   its coefficients were only read on a secondary site, so it was left out. **Not verified**: Tobler is a population average from
   hiking data, not city pavements; `HILL_WEIGHT` and the ETA spread need checking on the device.
 
+## 0.3.0: 歩き方 presets 車いす / ベビーカー / 高齢者 (issue #10)
+
+Three more choices in 設定 → 坂の避け方 (`WalkAvoid.WHEELCHAIR / STROLLER / ELDERLY`, same DataStore key `walk_avoid`; an unknown
+stored name still reads as おまかせ, the default is unchanged). The slope colours and legend (4 % / 8 %) are **not** changed (issue #11).
+* **Limits** (`core/route/walk/SlopeLimits`, pure; KDoc cites the sources): the sources are the profile table of
+  shiwaku/mlit-hokonavi (`api/profiles.py`, MIT; numbers and concept only, no code) and the grade ranks of the MLIT
+  歩行空間ネットワークデータ整備仕様 (2024-07): A 0-5 %, B 5-8 %, C 8-18 %, Z > 18 % (read via a third-party PDF of one dataset; unverified
+  against the spec itself).
+
+  | preset | avoided above (up and down) | uphill cost | downhill cost |
+  |---|---|---|---|
+  | 車いす | 8 % | 5-8 % ×2.0, 8 %+ ×3.0 | 5 %+ ×1.5 |
+  | ベビーカー | 18 % | 5-8 % ×1.2, 8-18 % ×1.5 | none |
+  | 高齢者 (this app's own choice from the ranks) | 8 % | 5-8 % ×1.5, 8 %+ ×2.0 | 8 %+ ×1.5 |
+
+  The ×1.2 (stroller 5-8 %), the ×3.0 (wheelchair 8 %+) and the whole 高齢者 row are not from the source table; tune after use.
+* **「通れるが避ける」**: a limit never excludes a route. `WalkChoice.bestForLimits` looks at the routes at most +12 min
+  (`AVOID_MAX_EXTRA_MIN`) slower than the fastest, using the 10 m samples of each profile (the same 30 m smoothed grades as the
+  colours, up and down): the quickest by minutes + extra effort (`Σ length × (multiplier − 1) / 80 m per min`) among those with
+  < 20 m beyond a limit (`PRESET_MIN_OVER_M`); when all have more, the one with the least beyond the limit, if that is ≥ 20 m less than
+  the おまかせ pick has (else the おまかせ pick stays). Without heights the おまかせ pick stays. The route is shown first as with 急坂を避ける; the
+  other chips, hidden routes, far routes and detour search work as before (the planner is unchanged: it still goes around the biggest
+  red/orange hill, so a preset only chooses among Google / Valhalla candidates already found).
+* **UI**: the three chips sit in the same row; below it a line says what the preset avoids and a red line says
+  「段差・階段・歩道の幅は判定できません…通行できることを保証するものではありません」. In the 徒歩 card the same disclaimer shows while a preset is
+  chosen, plus 「車いすの目安（勾配8%）を超える坂が約120 mあります」 when the shown walk has ≥ 20 m beyond the limit (the route is still shown).
+  The legend and colours are the usual 4 % / 8 % ones, so a preset's 5 % or 18 % line is only in the text.
+* **Not done**: the Valhalla `step_penalty` / `use_hills` per preset (issue #12); a 「ふつう / ゆるやか重視」 split of おまかせ; checking the
+  limits against the MLIT spec text itself.
+* Tests: `WalkPresetTest` (table, `load`, which candidate wins), `WalkAvoidSettingsStoreTest` (round trip).
+
 ## Cost
 
 Per route search with a walk (≤ 8 km): 1 Routes call as before (now with alternatives) + up to 4 detour calls only when

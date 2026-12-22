@@ -355,6 +355,20 @@ private fun WalkRow(request: RouteRequest, walk: Route, state: TabRouteState, no
                         state.walkAvoid == WalkAvoid.ALL && shown == 0 && walk.walkCandidate().hasUphill -> R.string.walk_avoid_none_all
                         else -> null
                     }
+                    state.walkAvoid.limits?.let { lim ->
+                        val over = walk.walkCandidate().load(lim)?.overLimitM ?: 0
+                        if (over >= WalkChoice.PRESET_MIN_OVER_M) {
+                            Text(
+                                stringResource(R.string.walk_preset_over, stringResource(presetNameRes(state.walkAvoid)), lim.avoidUpPercent.toInt(), over),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("walk_preset_over"),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.settings_walk_preset_disclaimer),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (noAvoid != null) {
                         Text(stringResource(noAvoid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -500,4 +514,10 @@ private fun ErrorCard(error: RouteError, request: RouteRequest, state: TabRouteS
             }
         }
     }
+}
+
+private fun presetNameRes(a: WalkAvoid): Int = when (a) {
+    WalkAvoid.WHEELCHAIR -> R.string.walk_avoid_wheelchair
+    WalkAvoid.STROLLER -> R.string.walk_avoid_stroller
+    else -> R.string.walk_avoid_elderly
 }
