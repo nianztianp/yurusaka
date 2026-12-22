@@ -49,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nianztianp.yurusaka.R
+import io.github.nianztianp.yurusaka.core.route.walk.BriskCoach
 import io.github.nianztianp.yurusaka.core.route.walk.BriskFormat
+import io.github.nianztianp.yurusaka.core.route.walk.CoachAdvice
+import io.github.nianztianp.yurusaka.core.route.walk.CoachKind
 import io.github.nianztianp.yurusaka.core.route.walk.BriskHistory
 import io.github.nianztianp.yurusaka.core.route.walk.BriskMode
 import io.github.nianztianp.yurusaka.core.route.walk.BriskRecord
@@ -119,6 +122,9 @@ fun BriskHistoryContent(
         val best = BriskHistory.bestIds(list)
         val days = BriskHistory.groupByDate(list)
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+            item(key = "coach") {
+                CoachCard(BriskCoach.advise(list, nowMs, zone), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+            }
             item(key = "goal") {
                 WeeklyGoalCard(BriskWeeklyGoal.weeks(list, nowMs, zone), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             }
@@ -196,6 +202,37 @@ private fun SummaryCard(title: Int, summary: BriskSummary, tag: String, modifier
             StatRow(R.string.brisk_history_stat_sets, stringResource(R.string.brisk_sets, summary.fastSets))
         }
     }
+}
+
+/** 「コーチ」: the templated advice of [BriskCoach] (1-3 lines) and the fixed safety line. */
+@Composable
+private fun CoachCard(advice: List<CoachAdvice>, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth().testTag("brisk_coach_card")) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.brisk_coach_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            advice.forEachIndexed { i, item ->
+                Text(coachText(item), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("brisk_coach_item_$i"))
+            }
+            Text(
+                stringResource(R.string.brisk_coach_safety),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun coachText(a: CoachAdvice): String = when (a.kind) {
+    CoachKind.FIRST_WALK -> stringResource(R.string.brisk_coach_first_walk)
+    CoachKind.GOAL_REACHED -> stringResource(R.string.brisk_coach_goal_reached, a.a)
+    CoachKind.GOAL_REMAINING -> stringResource(R.string.brisk_coach_goal_remaining, a.a, a.b, a.c)
+    CoachKind.REST_DAY -> stringResource(R.string.brisk_coach_rest_day, a.a)
+    CoachKind.BREAK -> stringResource(R.string.brisk_coach_break, a.a)
+    CoachKind.TIME_TREND_UP -> stringResource(R.string.brisk_coach_time_up, a.a)
+    CoachKind.TIME_TREND_FLAT -> stringResource(R.string.brisk_coach_time_flat)
+    CoachKind.INCREASE_CAP -> stringResource(R.string.brisk_coach_cap, a.a, a.b)
+    CoachKind.SETS_UP -> stringResource(R.string.brisk_coach_sets_up, a.a, a.b)
 }
 
 /** 「今週の速歩 38/60分」 with a bar, the earlier weeks and the 「ややきつい」 hint. [weeks]: this week first. */
